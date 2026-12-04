@@ -23,6 +23,7 @@ import { NavIcon3D, type NavIcon3DName } from './components/NavIcon3D';
 import { IntroTour, replayIntroTour } from './components/IntroTour';
 import { Hero } from './components/Hero';
 import { NotFound404 } from './components/NotFound404';
+import { DocumentationPage } from './components/DocumentationPage';
 import {
   GithubLogo,
   GithubLogo as Github,
@@ -665,6 +666,7 @@ const NAV_SECTION_IDS: Record<string, string> = {
 const viewForPath = (pathname: string) => {
   const key = pathname.replace(/^\//, '').split('/')[0];
   if (!key) return 'home';
+  if (key === 'documentation') return 'documentation';
   return key in NAV_SECTION_IDS ? key : 'notfound';
 };
 
@@ -2930,6 +2932,8 @@ export default function App() {
               : <NotFound404 />
           ) : view === 'notfound' ? (
             <NotFound404 />
+          ) : view === 'documentation' ? (
+            <DocumentationPage />
           ) : (
           <>
           {/* Each nav key is its own view; home shows them all in one page.
