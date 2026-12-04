@@ -6501,3 +6501,16 @@ span.tracking-\[0\.4em\] {
   .doc-download { width: 100%; justify-content: center; }
   .doc-btn { flex: 1; justify-content: center; }
 }
+/* Component tokens: semi-transparent swatches sit on a checkerboard so their alpha shows. */
+.doc-comp + .doc-comp { margin-top: 36px; }
+.doc-comp .doc-h3 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.doc-dot-check {
+  background-image:
+    linear-gradient(45deg, #bbb 25%, transparent 25%, transparent 75%, #bbb 75%),
+    linear-gradient(45deg, #bbb 25%, #fff 25%, #fff 75%, #bbb 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+  position: relative;
+  overflow: hidden;
+}
+.doc-dot-check > span { position: absolute; inset: 0; }

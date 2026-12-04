@@ -20,7 +20,7 @@ interface ColourToken {
 }
 
 const PALETTE: ColourToken[] = [
-  { name: '--cream', light: '#FAF6EC', dark: '#1C1A16', role: 'Page and sidebar background' },
+  { name: '--cream', light: '#FAF6EC', dark: '#1C1A16', role: 'Page background' },
   { name: '--sand', light: '#F1EBDC', dark: '#25221C', role: 'Raised surfaces, buttons, toggles' },
   { name: '--sand-deep', light: '#CBC1A7', dark: '#3A352B', role: 'Borders and hairlines' },
   { name: '--sage-soft', light: '#DCE6CF', dark: '#2C3226', role: 'Hover fills, selected pills' },
@@ -44,16 +44,16 @@ const ROLES = [
   { name: '--hover-fill', value: 'sage-soft', role: 'Background of hovered rows and links' },
   { name: '--card-hover-border', value: 'moss', role: 'Card outline on hover' },
   { name: '--tag-border', value: 'sage / sand-deep', role: 'Outlined tags' },
-  { name: '--sb-pill', value: 'sage-soft', role: 'Active sidebar item' },
   { name: '--success', value: 'moss / #9DB58A', role: 'Positive state' },
   { name: '--error', value: '#9A4F3A / #C98A6E', role: 'Error state, warm not alarm-red' },
 ];
 
 const TYPE_FAMILIES = [
-  { token: '--font-cal', family: 'Cal Sans', use: 'Display: your name, section titles, the 404', sample: 'Kellas Andrei' },
+  { token: '--font-header', family: 'Chelsea Market', use: 'The hero name, project page titles, the works folder', sample: 'Kellas Andrei' },
+  { token: '--font-cal', family: 'Cal Sans', use: 'Card, project and section titles; the 404', sample: 'Selected works' },
   { token: '--font-geist', family: 'Geist', use: 'Reading text, intro copy, UI', sample: 'Built to survive real traffic.' },
   { token: '--font-sans', family: 'Plus Jakarta Sans', use: 'Body default across sections', sample: 'Designer and full-stack developer.' },
-  { token: '--font-mono', family: 'Geist Mono', use: 'Labels, links, meta, numbers', sample: 'github ↗  linkedin ↗  2026' },
+  { token: '--font-mono', family: 'Geist', use: 'Labels, links, meta, numbers', sample: 'github ↗  linkedin ↗  2026' },
   { token: '--font-pixel', family: 'Geist Pixel (Pixelify Sans)', use: 'Small retro accents', sample: 'PLAY AGAIN' },
 ];
 
@@ -80,6 +80,7 @@ const SHAPES = [
   { name: 'Tags & controls', radius: '8px' },
   { name: 'Cards & panels', radius: '10px' },
   { name: 'Large surfaces', radius: '12px' },
+  { name: 'Sheets & dialogs', radius: '28px' },
   { name: 'Pills & buttons', radius: '999px' },
 ];
 
@@ -91,6 +92,14 @@ const BUILD_STEPS = [
   {
     title: 'One page, many views',
     body: 'The home page is the whole site as one scroll. Each nav item (/about, /work, /services…) shows just its own section, with a fade between views. Projects live at /work/:slug, the blog at /blog, and anything unknown lands on the 404 with its flappy mini game.',
+  },
+  {
+    title: 'Navigation as a Dynamic Island',
+    body: 'On desktop the nav floats at the top as a black capsule. At the top of a page it lists every section, with a lighter pill gliding to the active one; once you scroll it shrinks to your avatar and the current section, and springs open again on hover or focus. Phones keep a full-screen menu.',
+  },
+  {
+    title: 'A works folder and a quiet playlist',
+    body: 'The hero has an iOS-style folder: hover it and the latest projects fan up out of it as links. The island also carries a three-song player built on YouTube’s IFrame API, which loads nothing (and makes no sound) until someone presses play.',
   },
   {
     title: 'Content as data',
@@ -111,6 +120,47 @@ const BUILD_STEPS = [
   {
     title: 'Checked like a user would',
     body: 'Changes are type-checked, built, then opened in a real headless Chrome at desktop and phone widths, in light and dark, and screenshotted before they ship.',
+  },
+];
+
+/**
+ * Tokens scoped to one component (declared on its root class, not :root), so
+ * they only exist inside it. Values mirror index.css.
+ */
+const COMPONENT_TOKENS = [
+  {
+    component: 'Dynamic Island nav',
+    scope: '.di-wrap',
+    note: 'Black in both themes, like the real one.',
+    tokens: [
+      { name: '--di-bg', value: '#0E0F0C', swatch: '#0E0F0C', role: 'Island fill' },
+      { name: '--di-ink', value: 'rgb(240 233 217 / 0.66)', swatch: 'rgb(240 233 217 / 0.66)', role: 'Link text' },
+      { name: '--di-ink-strong', value: '#F7F2E6', swatch: '#F7F2E6', role: 'Active link text' },
+      { name: '--di-hover', value: 'rgb(255 255 255 / 0.08)', swatch: 'rgb(255 255 255 / 0.08)', role: 'Hovered link' },
+      { name: '--di-active', value: 'rgb(255 255 255 / 0.15)', swatch: 'rgb(255 255 255 / 0.15)', role: 'Active pill' },
+      { name: '--di-accent', value: '#8FBF6F', swatch: '#8FBF6F', role: 'Music and live dot: sage lifted for black' },
+    ],
+  },
+  {
+    component: 'Works folder',
+    scope: '.wf',
+    note: 'Sage-green folder with a two-tone front flap.',
+    tokens: [
+      { name: '--wf-back', value: '#5D7A4F', swatch: '#5D7A4F', role: 'Back of the folder' },
+      { name: '--wf-front-top', value: '#9DBA88', swatch: '#9DBA88', role: 'Front flap, top' },
+      { name: '--wf-front-bottom', value: '#7A9867', swatch: '#7A9867', role: 'Front flap, bottom' },
+      { name: '--wf-ink', value: '#FBF8F0', swatch: '#FBF8F0', role: 'Label on the folder' },
+    ],
+  },
+  {
+    component: 'Book-a-call sheet',
+    scope: '.bk-card',
+    note: 'Ink tints, so it follows the theme on its own.',
+    tokens: [
+      { name: '--bk-line', value: 'ink at 14%', swatch: 'color-mix(in srgb, var(--ink) 14%, transparent)', role: 'Dividers and outlines' },
+      { name: '--bk-fill', value: 'ink at 5%', swatch: 'color-mix(in srgb, var(--ink) 5%, transparent)', role: 'Field and option fills' },
+      { name: '--bk-fill-hover', value: 'ink at 9%', swatch: 'color-mix(in srgb, var(--ink) 9%, transparent)', role: 'Hovered fills' },
+    ],
   },
 ];
 
@@ -170,7 +220,7 @@ function buildTokensMarkdown() {
     row(['---', '---', '---']),
     ...TYPE_FAMILIES.map((f) => row([`\`${f.token}\``, f.family, f.use])),
     '',
-    'Fonts load from Google Fonts: Cal Sans, Geist, Geist Mono, Plus Jakarta Sans, Pixelify Sans.',
+    'Fonts load from Google Fonts: Chelsea Market, Cal Sans, Geist, Plus Jakarta Sans, Pixelify Sans.',
     '',
     '## Typography — scale',
     '',
@@ -178,8 +228,8 @@ function buildTokensMarkdown() {
     row(['---', '---', '---']),
     ...TYPE_SCALE.map((t) => row([`\`${t.token}\``, `\`${t.value}\``, t.cls ? `\`.${t.cls}\`` : '—'])),
     '',
-    'Display and section titles: Cal Sans, weight 400, letter-spacing about -0.035em, line-height ~1.05.',
-    'Labels: Geist Mono, uppercase, letter-spacing 0.08em.',
+    'Hero name: Chelsea Market. Section, card and project titles: Cal Sans, weight 400, letter-spacing about',
+    '-0.035em, line-height ~1.05. Labels: Geist (via --font-mono), uppercase, letter-spacing 0.08em.',
     '',
     '## Spacing',
     '',
@@ -195,6 +245,20 @@ function buildTokensMarkdown() {
     '  `0 4px 16px rgba(0, 0, 0, 0.25)` in dark. No wide hazy blurs.',
     '- Borders: 1px `var(--sand-deep)`; on hover move to `var(--hover-border)` with a `var(--hover-fill)` background.',
     '',
+    '## Component tokens',
+    '',
+    'Scoped to one component\'s root class rather than :root.',
+    '',
+    ...COMPONENT_TOKENS.flatMap((c) => [
+      `### ${c.component} (\`${c.scope}\`)`,
+      '',
+      c.note,
+      '',
+      row(['Token', 'Value', 'Use']),
+      row(['---', '---', '---']),
+      ...c.tokens.map((t) => row([`\`${t.name}\``, `\`${t.value}\``, t.role])),
+      '',
+    ]),
     '## Accent duotones',
     '',
     'Extra ink / paper pairs for thumbnails and illustrations, printed like a risograph:',
@@ -358,6 +422,7 @@ export function DocumentationPage() {
             ['colour', 'Colour'],
             ['type', 'Typography'],
             ['space', 'Spacing & shape'],
+            ['components', 'Component tokens'],
             ['projects', 'Project duotones'],
             ['principles', 'Principles'],
             ['prompt', 'Tokens as a prompt ↓'],
@@ -491,7 +556,32 @@ export function DocumentationPage() {
         </div>
       </Section>
 
-      <Section id="projects" label="05" title="Project duotones">
+      <Section id="components" label="05" title="Component tokens">
+        <p className="doc-p">
+          A few components carry their own tokens, declared on their root class so they only exist
+          inside that component.
+        </p>
+        {COMPONENT_TOKENS.map((c) => (
+          <div key={c.scope} className="doc-comp">
+            <h3 className="doc-h3">
+              {c.component} <span className="doc-meta">{c.scope}</span>
+            </h3>
+            <p className="doc-p">{c.note}</p>
+            <div className="doc-table" role="table">
+              {c.tokens.map((t) => (
+                <div key={t.name} className="doc-row" role="row">
+                  <span role="cell" className="doc-dot doc-dot-check"><span style={{ background: t.swatch }} /></span>
+                  <span role="cell"><TokenName name={t.name} /></span>
+                  <span role="cell" className="doc-meta">{t.value}</span>
+                  <span role="cell" className="doc-role">{t.role}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </Section>
+
+      <Section id="projects" label="06" title="Project duotones">
         <p className="doc-p">
           Each project prints its thumbnail in its own ink-and-paper pair, like a risograph. These are
           the pairs in use.
@@ -506,7 +596,7 @@ export function DocumentationPage() {
         </div>
       </Section>
 
-      <Section id="principles" label="06" title="Principles">
+      <Section id="principles" label="07" title="Principles">
         <ul className="doc-principles">
           {PRINCIPLES.map((p) => (
             <li key={p}>{p}</li>
@@ -514,7 +604,7 @@ export function DocumentationPage() {
         </ul>
       </Section>
 
-      <Section id="prompt" label="07" title="Tokens as a prompt">
+      <Section id="prompt" label="08" title="Tokens as a prompt">
         <p className="doc-p">
           Everything above as one Markdown file. Paste it into an AI tool before asking for a design,
           or drop it into a repo next to your code, and new work will follow this system.
