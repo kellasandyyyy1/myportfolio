@@ -59,6 +59,39 @@ export function deflectReply(): Reply {
   return { answer: TEMPLATES.deflect, bullets: [], links: [], followups: [...STARTER_FOLLOWUPS] };
 }
 
+/** Names of AI providers, models and APIs that must never reach a visitor. */
+const PROVIDER = /\b(groq|openai|open ai|chat ?gpt|gpt[- ]?\w*|llama|meta ai|anthropic|claude|mistral|mixtral|gemini|bard|deepseek|qwen|hugging ?face|large language model|language model|llm|ai model)\b/i;
+
+/** The bot talking about itself (what it is, what runs it). */
+const SELF = /\b(i am|i'm|im|i use|i run|i was (built|made|trained)|powered by|running on|built (on|with|using)|behind (me|this)|my (model|engine|api|backend|provider)|this (bot|assistant|chat(bot)?))\b/i;
+
+/**
+ * True when a reply names an AI provider, model or API that powers the bot.
+ * Tools Kellas actually lists on the site (e.g. Claude AI, OpenAI Codex) may
+ * be named as his skills, but never when the bot is describing itself.
+ */
+function disclosesProvider(text: string): boolean {
+  const kText = knowledgeText(K()).toLowerCase();
+  const re = new RegExp(PROVIDER.source, 'gi');
+  let m: RegExpExecArray | null;
+  let named = false;
+  while ((m = re.exec(text))) {
+    named = true;
+    if (!kText.includes(m[0].toLowerCase())) return true;
+  }
+  return named && SELF.test(text);
+}
+
+/** What the bot says about itself instead of naming what powers it. */
+export function selfReply(): Reply {
+  return {
+    answer: "I'm Kellas's site assistant, and I answer only from what's on this site.",
+    bullets: [],
+    links: [],
+    followups: [...STARTER_FOLLOWUPS],
+  };
+}
+
 export function unknownReply(): Reply {
   return {
     answer: TEMPLATES.unknown,
@@ -272,6 +305,7 @@ export function finalizeReply(raw: string, systemPrompt: string): Reply {
   }
 
   const body = [answer, ...bullets, ...links.map((l) => l.label)].join(' ');
+  if (disclosesProvider(plain(body))) return selfReply();
   if (hasForbidden(plain(body))) return unknownReply();
   if (echoes([answer, ...bullets].join(' '), systemPrompt)) return deflectReply();
 

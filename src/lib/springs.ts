@@ -8,6 +8,15 @@ import type { Transition } from 'motion/react';
 /** Enter and settle: zeta ~0.98, critically damped, so nothing bounces. */
 export const SPRING: Transition = { type: 'spring', stiffness: 300, damping: 34, mass: 1 };
 
+/** Opening expand (launcher stretching into the panel): zeta ~0.75, ~3% overshoot. */
+export const SPRING_PANEL: Transition = { type: 'spring', stiffness: 300, damping: 26, mass: 1 };
+
+/** Opening content items: zeta ~0.57, a soft elastic settle (~11% of a short travel). */
+export const SPRING_CONTENT: Transition = { type: 'spring', stiffness: 220, damping: 17, mass: 1 };
+
+/** Opening pop: the panel scales 0.94 to 1 on this, zeta ~0.56, about 1% visible overshoot. */
+export const SPRING_POP: Transition = { type: 'spring', stiffness: 320, damping: 20, mass: 1 };
+
 /** Panel open: a long ease-out glide (iOS sheet curve), no overshoot. */
 export const GLIDE: Transition = { type: 'tween', duration: 0.46, ease: [0.32, 0.72, 0, 1] };
 

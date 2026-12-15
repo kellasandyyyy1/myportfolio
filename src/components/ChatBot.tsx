@@ -9,6 +9,8 @@ import {
   motion,
   useMotionValue,
   useReducedMotion,
+  useTransform,
+  type MotionValue,
   type PanInfo,
 } from 'motion/react';
 import {
@@ -16,15 +18,20 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  ArrowsInSimple,
+  ArrowsOutSimple,
   ChatCircleDots,
   Check,
   Copy,
+  Minus,
   NotePencil,
-  X,
+  SidebarSimple,
+  Sparkle,
 } from '@phosphor-icons/react';
+import { WORKS } from '../data/projects';
 import { play } from '../lib/sound';
 import { TEMPLATES, sanitizeText, visibleText } from '../lib/chatFormat';
-import { FADE, GLIDE, GLIDE_OUT, SPRING, SPRING_CLOSE, SPRING_ELASTIC, SPRING_SLOW, SPRING_SNAP, SPRING_STRETCH, pick } from '../lib/springs';
+import { FADE, GLIDE, GLIDE_OUT, SPRING, SPRING_CLOSE, SPRING_CONTENT, SPRING_ELASTIC, SPRING_PANEL, SPRING_POP, SPRING_SLOW, SPRING_SNAP, SPRING_STRETCH, pick } from '../lib/springs';
 import { Markdown, StreamText, readStream, stripMd, type OnLink } from './chat/chatMarkdown';
 
 /**
@@ -39,19 +46,14 @@ import { Markdown, StreamText, readStream, stripMd, type OnLink } from './chat/c
 // TODO(copy): every string here is placeholder copy, sanitized like the bot's replies.
 const RAW_COPY = {
   name: 'ask me anything',
-  status: 'answers from this site only',
-  greeting: 'what would you like to know about kellas?',
+  intro: "You can ask about Kellas's projects, tech stack, services, or how to book a call.",
+  note: 'Answers come only from this site and may not always be right.',
+  cta: 'book a call',
   launcher: 'ask kellas',
   launcherAria: 'open chat',
   placeholder: 'ask about his work, stack, or booking...',
-  hint: 'enter to send, shift + enter for a new line',
+  placeholderShort: 'ask about his work, stack...',
   thinking: 'thinking',
-  suggestions: [
-    'what kind of projects has he built?',
-    'what services does he offer?',
-    'what is his tech stack?',
-    'how do I book a call?',
-  ],
 };
 const COPY = {
   ...RAW_COPY,
@@ -59,6 +61,13 @@ const COPY = {
     Object.entries(RAW_COPY).map(([k, v]) => [k, Array.isArray(v) ? v.map(sanitizeText) : sanitizeText(v)]),
   ),
 } as typeof RAW_COPY;
+
+/** Two projects for the empty-state collage; tapping one asks about it. */
+const COLLAGE = WORKS.slice(0, 2);
+const COLLAGE_TILT = [-5, 7];
+
+/** Desktop panel sizes: a floating card, a wide card, or docked as a side panel. */
+type PanelSize = 'card' | 'wide' | 'dock';
 
 const MAX_INPUT = 500;
 const SEND_HISTORY = 10;
@@ -336,7 +345,7 @@ function MobileFab({
       }}
       initial={appear ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: FADE }}
+      exit={{ opacity: 0, transition: reduced ? FADE : { duration: 0.08, ease: 'easeOut' } }}
       transition={FADE}
     >
       <motion.span
@@ -390,9 +399,9 @@ function LauncherPill({
       onBlur={() => setHot(false)}
       initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.85, y: appear ? 12 : 0 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={reduced ? { opacity: 0, transition: FADE } : { opacity: 0, scale: 0.85, transition: GLIDE_OUT }}
+      exit={reduced ? { opacity: 0, transition: FADE } : { opacity: 0, transition: { duration: 0.08, ease: 'easeOut' } }}
       whileTap={reduced ? undefined : { scale: 0.94 }}
-      transition={pick(reduced, GLIDE)}
+      transition={reduced ? FADE : { ...GLIDE, scale: SPRING_CONTENT }}
     >
       <motion.span
         className="cb-pill-icon"
@@ -437,13 +446,120 @@ function LauncherPill({
   );
 }
 
+/* ---------------------------------------------------- opening helpers -- */
+
+type ClipFrom = { t: number; r: number; b: number; l: number; from: number; to: number[] };
+
+/** clip-path for expand progress p (0 = launcher box, 1 = whole panel). */
+function buildClip(c: ClipFrom, p: number) {
+  const k = Math.min(1, Math.max(0, 1 - p));
+  const corner = (to: number) => `${(to + (c.from - to) * k).toFixed(2)}px`;
+  return `inset(${(c.t * k).toFixed(2)}px ${(c.r * k).toFixed(2)}px ${(c.b * k).toFixed(2)}px ${(c.l * k).toFixed(2)}px round ${c.to.map(corner).join(' ')})`;
+}
+
+/**
+ * A collage card that flies in from the panel's center (scale 0.7, blurred)
+ * and springs to its place; the blur clears over the first ~60% of the spring.
+ */
+function FlyCard({
+  index,
+  title,
+  cover,
+  panelRef,
+  reduced,
+  onAsk,
+}: {
+  index: number;
+  title: string;
+  cover: string;
+  panelRef: React.RefObject<HTMLDivElement | null>;
+  reduced: boolean;
+  onAsk: () => void;
+  key?: React.Key;
+}) {
+  const slot = React.useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const scale = useMotionValue(reduced ? 1 : 0.7);
+  const opacity = useMotionValue(0);
+  const filter: MotionValue<string> = useMotionValue(reduced ? 'blur(0px)' : 'blur(8px)');
+
+  React.useLayoutEffect(() => {
+    if (reduced) {
+      const c = animate(opacity, 1, FADE);
+      return () => c.stop();
+    }
+    const el = slot.current;
+    // Child layout effects run before the parent ref is attached: find the panel from the DOM.
+    const panel = el?.closest<HTMLElement>('.cb-panel') ?? panelRef.current;
+    if (!el || !panel) return;
+    x.jump(0);
+    y.jump(0);
+    const r = el.getBoundingClientRect();
+    const p = panel.getBoundingClientRect();
+    x.jump(p.left + p.width / 2 - (r.left + r.width / 2));
+    y.jump(p.top + p.height / 2 - (r.top + r.height / 2));
+    scale.jump(0.7);
+    opacity.jump(0);
+    filter.jump('blur(8px)');
+    const delay = OPEN.cards + index * OPEN.cardStagger;
+    const runs = [
+      animate(x, 0, { ...SPRING_CONTENT, delay }),
+      animate(y, 0, { ...SPRING_CONTENT, delay }),
+      animate(scale, 1, { ...SPRING_CONTENT, delay }),
+      animate(opacity, 1, { duration: 0.18, ease: 'easeOut', delay }),
+      animate(filter, 'blur(0px)', { duration: 0.3, ease: 'easeOut', delay }),
+    ];
+    return () => runs.forEach((c) => c.stop());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const tilt = COLLAGE_TILT[index];
+  return (
+    <motion.div ref={slot} className={`cb-card-slot cb-card-${index}`} style={{ x, y, scale, opacity, filter }}>
+      <motion.button
+        type="button"
+        className="cb-card"
+        aria-label={`Ask about ${title}`}
+        onClick={onAsk}
+        initial={false}
+        animate={{ rotate: tilt }}
+        whileHover={reduced ? undefined : { y: -6, rotate: tilt * 0.4, scale: 1.04, transition: SPRING }}
+        whileTap={reduced ? undefined : { scale: 0.97, transition: SPRING }}
+        transition={SPRING}
+      >
+        <span className="cb-card-img">
+          <img src={cover} alt="" loading="lazy" draggable={false} />
+        </span>
+        <span className="cb-card-label">{title}</span>
+      </motion.button>
+    </motion.div>
+  );
+}
+
 /* -------------------------------------------------------------- panel -- */
 
-const section = (i: number) => ({
-  hidden: { opacity: 0, y: 8 },
-  in: { opacity: 1, y: 0, transition: { ...GLIDE, duration: 0.4, delay: 0.1 + i * 0.04 } },
+/*
+ * Opening timeline (seconds from the launcher press). The panel stretches out
+ * of the launcher's box (0-0.32), then: header 0.18, greeting 0.22, ghost
+ * text sharpening 0.34, project cards flying in 0.46 (+0.07 each), composer
+ * 0.56. Opacity eases; position springs (SPRING_CONTENT).
+ */
+const OPEN = { head: 0.18, greeting: 0.22, ghost: 0.34, cards: 0.46, cardStagger: 0.07, dock: 0.56 };
+/** Input focus once the composer has settled. */
+const FOCUS_AFTER_MS = 900;
+
+const rise = (delay: number) => ({ ...SPRING_CONTENT, delay, opacity: { duration: 0.2, ease: 'easeOut' as const, delay } });
+const section = (delay: number, y: number) => ({
+  hidden: { opacity: 0, y },
+  in: { opacity: 1, y: 0, transition: rise(delay) },
   out: { opacity: 0, y: 0, transition: { duration: 0.1 } },
 });
+/** Empty body: its children run their own steps, so the wrapper stays put. */
+const sectionStill = {
+  hidden: { opacity: 1 },
+  in: { opacity: 1 },
+  out: { opacity: 0, transition: { duration: 0.1 } },
+};
 const sectionReduced = {
   hidden: { opacity: 0 },
   in: { opacity: 1, transition: FADE },
@@ -463,6 +579,7 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
   const [closing, setClosing] = React.useState(false);
   /** False when a drag dismissed the sheet: it slides away instead of morphing. */
   const [morph, setMorph] = React.useState(true);
+  const [size, setSize] = React.useState<PanelSize>('card');
   const [messages, setMessages] = React.useState<Msg[]>(loadMessages);
   const [streaming, setStreaming] = React.useState(false);
   const [waiting, setWaiting] = React.useState(false);
@@ -485,6 +602,15 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
   /** Messages that should pop in (new this session), cleared once they have. */
   const fresh = React.useRef(new Set<string>());
   const sheetY = useMotionValue(0);
+  /* Expand: the panel is clipped to the launcher's box, then springs open. */
+  const launchRect = React.useRef<DOMRect | null>(null);
+  const clipFrom = React.useRef({ t: 0, r: 0, b: 0, l: 0, from: 26, to: [26, 26, 26, 26] });
+  const clipOn = React.useRef(false);
+  const clipP = useMotionValue(2);
+  /** Panel scale during the expand: a small elastic pop as it stretches open. */
+  const popScale = useMotionValue(1);
+  const ghostRef = React.useRef<HTMLSpanElement>(null);
+  const clipPath = useTransform(clipP, (p) => (clipOn.current ? buildClip(clipFrom.current, p) : 'none'));
   const sheetDrag = React.useRef<object | null>(null);
 
   /* ---- when to show the launcher ---- */
@@ -540,6 +666,10 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
 
   /* ---- open / close ---- */
   const openChat = () => {
+    // The launcher's exact box, so the panel can grow out of it.
+    launchRect.current = launcherRef.current?.getBoundingClientRect() ?? null;
+    clipOn.current = !reduced && !!launchRect.current;
+    clipP.jump(0);
     setMorph(true);
     sheetY.set(0);
     setOpen(true);
@@ -589,7 +719,7 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
   React.useEffect(() => {
     if (open) {
       wasOpen.current = true;
-      const id = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 140);
+      const id = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), reduced ? 150 : FOCUS_AFTER_MS);
       return () => window.clearTimeout(id);
     }
     if (wasOpen.current) {
@@ -597,6 +727,52 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
       return () => cancelAnimationFrame(id);
     }
   }, [open]);
+
+  /* Expand: measure the launcher against the panel before the first paint,
+     clip the panel to that box, then spring the clip open. */
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    const el = panelRef.current;
+    const L = launchRect.current;
+    if (!el || !L || !clipOn.current) {
+      clipOn.current = false;
+      clipP.jump(2);
+      return;
+    }
+    const P = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const px = (v: string) => parseFloat(v) || 0;
+    const pos = (n: number) => Math.max(0, n);
+    clipFrom.current = {
+      t: pos(L.top - P.top),
+      r: pos(P.right - L.right),
+      b: pos(P.bottom - L.bottom),
+      l: pos(L.left - P.left),
+      from: Math.min(L.width, L.height) / 2,
+      to: [px(cs.borderTopLeftRadius), px(cs.borderTopRightRadius), px(cs.borderBottomRightRadius), px(cs.borderBottomLeftRadius)],
+    };
+    const g = ghostRef.current;
+    if (g) {
+      g.style.left = `${L.left - P.left}px`;
+      g.style.top = `${L.top - P.top}px`;
+      g.style.width = `${L.width}px`;
+      g.style.height = `${L.height}px`;
+    }
+    clipOn.current = true;
+    clipP.jump(0);
+    el.style.clipPath = buildClip(clipFrom.current, 0);
+    const a = animate(clipP, 1, SPRING_PANEL);
+    popScale.jump(0.94);
+    const pop = animate(popScale, 1, SPRING_POP);
+    void a.then(() => {
+      clipOn.current = false;
+      clipP.jump(2);
+    });
+    return () => {
+      a.stop();
+      pop.stop();
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Mobile sheet: ride above the keyboard, lock the page behind. */
   React.useEffect(() => {
@@ -857,7 +1033,9 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
   const canSend = !!input.trim() && !streaming;
   const appear = !shownOnce.current;
   if (!hidden) shownOnce.current = true;
-  const v = (i: number) => (reduced ? sectionReduced : section(i));
+  const vHead = reduced ? sectionReduced : section(OPEN.head, 6);
+  const vBody = reduced ? sectionReduced : empty ? sectionStill : section(OPEN.greeting, 8);
+  const vDock = reduced ? sectionReduced : section(OPEN.dock, 12);
   const phase = closing ? 'out' : 'in';
   const lastIdx = messages.length - 1;
 
@@ -884,27 +1062,20 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
               key="panel"
               ref={panelRef}
               id="cb-panel"
-              className={`cb-panel${mobile ? ' is-sheet' : ''}`}
+              className={`cb-panel${mobile ? ' is-sheet' : ` is-${size}`}`}
               role="dialog"
               aria-modal={mobile ? 'true' : 'false'}
               aria-labelledby="cb-title"
-              aria-describedby="cb-status"
               onKeyDown={onPanelKeyDown}
               style={
                 mobile
-                  ? { borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, y: sheetY }
-                  : { borderRadius: 20, transformOrigin: '100% 60%' }
+                  ? { y: sheetY, scale: popScale, transformOrigin: '50% 100%', clipPath: reduced ? undefined : clipPath }
+                  : { transformOrigin: '100% 100%', scale: popScale, clipPath: reduced ? undefined : clipPath }
               }
-              // A smooth glide, no morph or overshoot: the panel slides in from
-              // the right on desktop; the sheet rises from the bottom on mobile.
-              initial={
-                reduced
-                  ? { opacity: 0 }
-                  : mobile
-                    ? { y: typeof window === 'undefined' ? 800 : window.innerHeight }
-                    : { opacity: 0, x: 32, scale: 0.985 }
-              }
-              animate={mobile ? { y: 0, opacity: 1 } : { opacity: 1, x: 0, scale: 1 }}
+              // Opens by stretching out of the launcher (clip-path, see above);
+              // the surface is there from the first frame. Reduced motion: a fade.
+              initial={reduced ? { opacity: 0 } : false}
+              animate={{ y: 0, opacity: 1 }}
               exit={
                 reduced
                   ? { opacity: 0, transition: FADE }
@@ -912,56 +1083,121 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
                     ? morph
                       ? { y: typeof window === 'undefined' ? 800 : window.innerHeight, transition: GLIDE_OUT }
                       : { opacity: 0, transition: { duration: 0 } }
-                    : { opacity: 0, x: 24, scale: 0.985, transition: GLIDE_OUT }
+                    : { opacity: 0, y: 12, scale: 0.97, transition: GLIDE_OUT }
               }
               transition={pick(reduced, GLIDE)}
             >
-              <motion.div layout className="cb-inner">
+              {!reduced && (
+                <motion.div
+                  className="cb-veil"
+                  aria-hidden="true"
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: 0 }}
+                  transition={{ duration: 0.08, ease: 'easeOut' }}
+                >
+                  <span ref={ghostRef} className="cb-veil-icon">
+                    <ChatCircleDots size={mobile ? 24 : 20} weight="fill" />
+                  </span>
+                </motion.div>
+              )}
+              <div className="cb-inner">
                 {/* Header */}
                 <motion.header
                   className="cb-head"
-                  variants={v(0)}
+                  variants={vHead}
                   initial="hidden"
                   animate={phase}
                   onPointerDown={mobile ? startSheetDrag : undefined}
                 >
                   {mobile && <span className="cb-handle" aria-hidden="true" />}
-                  <BotMark size={24} />
-                  <div className="cb-head-text">
-                    <h2 id="cb-title" className="cb-title">
-                      {COPY.name}
-                    </h2>
-                    <p id="cb-status" className="cb-status">
-                      <span className="cb-status-dot" aria-hidden="true" />
-                      {COPY.status}
-                    </p>
-                  </div>
-                  <button type="button" className="cb-icon-btn" aria-label="New chat" title="New chat" onClick={newChat}>
-                    <NotePencil size={17} aria-hidden="true" />
+                  <h2 id="cb-title" className="sr-only">
+                    {COPY.name}
+                  </h2>
+                  <button
+                    type="button"
+                    className="cb-cta"
+                    onClick={() => {
+                      closeChat();
+                      onBookCall();
+                    }}
+                  >
+                    {COPY.cta}
                   </button>
-                  <button type="button" className="cb-icon-btn" aria-label="Close chat" onClick={() => closeChat()}>
-                    <motion.span
-                      style={{ display: 'grid' }}
-                      initial={reduced ? false : { rotate: 90, scale: 0.6 }}
-                      animate={{ rotate: 0, scale: 1 }}
-                      transition={{ ...SPRING, delay: 0.08 }}
-                    >
-                      <X size={17} aria-hidden="true" />
-                    </motion.span>
+                  <span className="cb-head-gap" />
+                  {!empty && (
+                    <button type="button" className="cb-icon-btn" aria-label="New chat" title="New chat" onClick={newChat}>
+                      <NotePencil size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                  {!mobile && (
+                    <>
+                      <button
+                        type="button"
+                        className="cb-icon-btn"
+                        aria-label={size === 'wide' ? 'Shrink panel' : 'Expand panel'}
+                        title={size === 'wide' ? 'Shrink' : 'Expand'}
+                        aria-pressed={size === 'wide'}
+                        onClick={() => setSize((v2) => (v2 === 'wide' ? 'card' : 'wide'))}
+                      >
+                        {size === 'wide' ? <ArrowsInSimple size={16} aria-hidden="true" /> : <ArrowsOutSimple size={16} aria-hidden="true" />}
+                      </button>
+                      <button
+                        type="button"
+                        className="cb-icon-btn"
+                        aria-label={size === 'dock' ? 'Float panel' : 'Dock to the side'}
+                        title={size === 'dock' ? 'Float' : 'Dock to the side'}
+                        aria-pressed={size === 'dock'}
+                        onClick={() => setSize((v2) => (v2 === 'dock' ? 'card' : 'dock'))}
+                      >
+                        <SidebarSimple size={16} aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
+                  <button type="button" className="cb-icon-btn" aria-label="Minimize chat" title="Minimize" onClick={() => closeChat()}>
+                    <Minus size={16} weight="bold" aria-hidden="true" />
                   </button>
                 </motion.header>
 
                 {/* Body: centered greeting when empty, the conversation otherwise. */}
-                <motion.div className={`cb-body${empty ? ' is-empty' : ''}`} variants={v(1)} initial="hidden" animate={phase}>
-                  <AnimatePresence mode="popLayout" initial={false}>
+                <motion.div className={`cb-body${empty ? ' is-empty' : ''}`} variants={vBody} initial="hidden" animate={phase}>
+                  <AnimatePresence mode="popLayout">
                     {empty && (
                       <motion.div
                         key="greeting"
-                        className="cb-greeting-wrap"
-                        exit={{ opacity: 0, scale: 0.96, transition: pick(reduced, SPRING_CLOSE) }}
+                        className="cb-hello"
+                        exit={{ opacity: 0, transition: { duration: 0.15 } }}
                       >
-                        <BotMark size={32} />
-                        <p className="cb-greeting">{COPY.greeting}</p>
+                        <div className="cb-hello-text">
+                          <motion.p
+                            className="cb-greeting"
+                            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={reduced ? FADE : rise(OPEN.greeting)}
+                          >
+                            {COPY.name}
+                          </motion.p>
+                          <motion.p
+                            className="cb-intro"
+                            initial={reduced ? { opacity: 0 } : { opacity: 0.25, filter: 'blur(2px)' }}
+                            animate={reduced ? { opacity: 1 } : { opacity: 1, filter: 'blur(0px)' }}
+                            transition={reduced ? FADE : { duration: 0.26, ease: 'easeOut', delay: OPEN.ghost }}
+                          >
+                            {COPY.intro}
+                          </motion.p>
+                        </div>
+                        <div className="cb-collage" role="group" aria-label="Ask about a project">
+                          {COLLAGE.map((w, i) => (
+                            <FlyCard
+                              key={w.slug}
+                              index={i}
+                              title={w.title}
+                              cover={w.cover}
+                              panelRef={panelRef}
+                              reduced={!!reduced}
+                              onAsk={() => send(`tell me about ${w.title}`)}
+                            />
+                          ))}
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -1090,14 +1326,14 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
                 </motion.div>
 
                 {/* Composer: centered under the greeting when empty, docked at the bottom after. */}
-                <motion.div
-                  layout="position"
-                  className={`cb-dock${empty ? ' is-empty' : ''}`}
-                  variants={v(2)}
-                  initial="hidden"
-                  animate={phase}
-                  transition={pick(reduced, SPRING)}
-                >
+                <motion.div className="cb-dock" variants={vDock} initial="hidden" animate={phase}>
+                  <AnimatePresence initial={false}>
+                    {empty && (
+                      <motion.p key="note" className="cb-note" exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+                        {COPY.note}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
                   <form
                     className="cb-composer"
                     onSubmit={(e) => {
@@ -1105,6 +1341,7 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
                       send(input);
                     }}
                   >
+                    <Sparkle className="cb-composer-icon" size={16} weight="fill" aria-hidden="true" />
                     <label htmlFor="cb-input" className="sr-only">
                       Your question
                     </label>
@@ -1114,7 +1351,7 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
                       className="cb-input"
                       rows={1}
                       maxLength={MAX_INPUT}
-                      placeholder={COPY.placeholder}
+                      placeholder={mobile ? COPY.placeholderShort : COPY.placeholder}
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={onKeyDown}
@@ -1123,58 +1360,30 @@ export function ChatBot({ onBookCall }: { onBookCall: () => void }) {
                       style={{ overflowY: inputH >= INPUT_MAX ? 'auto' : 'hidden' }}
                     />
                     <textarea ref={mirrorRef} className="cb-input cb-mirror" rows={1} tabIndex={-1} aria-hidden="true" readOnly />
-                    <AnimatePresence>
-                      {(canSend || streaming) && (
-                        <motion.button
-                          key="send"
-                          type={streaming ? 'button' : 'submit'}
-                          className={`cb-send${streaming ? ' is-stop' : ''}`}
-                          aria-label={streaming ? 'Stop' : 'Send'}
-                          onClick={streaming ? stop : undefined}
-                          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
+                    <motion.button
+                      type={streaming ? 'button' : 'submit'}
+                      className={`cb-send${streaming ? ' is-stop' : ''}`}
+                      aria-label={streaming ? 'Stop' : 'Send'}
+                      disabled={!canSend && !streaming}
+                      onClick={streaming ? stop : undefined}
+                      whileTap={reduced ? undefined : { scale: 0.9 }}
+                    >
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        <motion.span
+                          key={streaming ? 'stop' : 'send'}
+                          className="cb-send-icon"
+                          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
                           animate={{ opacity: 1, scale: 1 }}
-                          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4, transition: SPRING_CLOSE }}
+                          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
                           transition={pick(reduced, SPRING)}
                         >
-                          {streaming ? <span className="cb-stop" aria-hidden="true" /> : <ArrowUp size={16} weight="bold" aria-hidden="true" />}
-                        </motion.button>
-                      )}
-                    </AnimatePresence>
+                          {streaming ? <span className="cb-stop" /> : <ArrowUp size={16} weight="bold" />}
+                        </motion.span>
+                      </AnimatePresence>
+                    </motion.button>
                   </form>
-                  <AnimatePresence initial={false}>
-                    {messages.length === 0 && (
-                      <motion.p key="hint" className="cb-hint" exit={{ opacity: 0, transition: { duration: 0.15 } }}>
-                        {COPY.hint}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
-
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    {empty && (
-                      <motion.ul
-                        key="chips"
-                        className="cb-chips cb-starters"
-                        aria-label="Suggested questions"
-                        exit={{ opacity: 0, scale: 0.96, transition: pick(reduced, SPRING_CLOSE) }}
-                      >
-                        {COPY.suggestions.map((q, i) => (
-                          <motion.li
-                            key={q}
-                            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.94 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            transition={reduced ? FADE : { ...SPRING, delay: 0.2 + i * 0.05 }}
-                          >
-                            <button type="button" className="cb-chip" onClick={() => send(q)}>
-                              <ArrowRight size={13} weight="bold" aria-hidden="true" />
-                              {q}
-                            </button>
-                          </motion.li>
-                        ))}
-                      </motion.ul>
-                    )}
-                  </AnimatePresence>
                 </motion.div>
-              </motion.div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
