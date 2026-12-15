@@ -4,6 +4,16 @@ import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router-
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { WORKS, findWork, workPath, type WorkProject } from './data/projects';
+import {
+  APPROACH,
+  CERTIFICATIONS as CERTIFICATION_DATA,
+  EXPERIENCES,
+  HOW_I_THINK,
+  SERVICES as SERVICE_DATA,
+  SKILLS,
+  TECH_STACK,
+  type ExperienceEntry,
+} from './data/site';
 import { FaAws } from 'react-icons/fa6';
 import { SiPearson, SiCisco, SiUpwork, SiFiverr, SiRakuten } from 'react-icons/si';
 import { play } from './lib/sound';
@@ -25,6 +35,7 @@ import { DesktopIsland } from './components/DesktopIsland';
 import { Hero } from './components/Hero';
 import { NotFound404 } from './components/NotFound404';
 import { DocumentationPage } from './components/DocumentationPage';
+import { ChatBot } from './components/ChatBot';
 import {
   GithubLogo,
   GithubLogo as Github,
@@ -88,32 +99,13 @@ interface Certification {
 }
 
 // --- Data ---
-const CERTIFICATIONS: Certification[] = [
-  {
-    id: 'aws-cloud-foundation',
-    title: 'AWS Cloud Foundation',
-    issuer: 'AWS',
-    verifyUrl: 'https://www.credly.com/badges/3f85a03a-b171-48bb-9a37-776bae850bda',
-    Icon: FaAws,
-  },
-  {
-    id: 'it-database-specialist',
-    title: 'IT Database Specialist',
-    issuer: 'Pearson',
-    verifyUrl: 'https://www.credly.com/badges/d17211de-6231-4497-af5e-ca3d724d34f3',
-    Icon: SiPearson,
-  },
-  {
-    id: 'data-analytics-scalability',
-    title: 'Data Analytics & Scalability',
-    issuer: 'Cisco',
-    verifyUrl: 'https://www.credly.com/badges/ce9f9917-d96e-4bc0-ae66-1039a57a1982',
-    Icon: SiCisco,
-  },
-];
-const SKILLS = [
-  "React", "Tailwind CSS", "Next.js", "Vercel", "Railway", "HTML", "Node.js", "TypeScript", "D3.js", "Framer Motion", "UI Design", "Claude AI", "OpenAI Codex"
-];
+/** Brand marks for the certifications in data/site.ts, by id. */
+const CERT_ICONS: Record<string, Certification['Icon']> = {
+  'aws-cloud-foundation': FaAws,
+  'it-database-specialist': SiPearson,
+  'data-analytics-scalability': SiCisco,
+};
+const CERTIFICATIONS: Certification[] = CERTIFICATION_DATA.map((c) => ({ ...c, Icon: CERT_ICONS[c.id] }));
 
 const ClaudeIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="#D97757" className="shrink-0">
@@ -216,82 +208,41 @@ interface TechStackGroup {
   tools: TechStackTool[];
 }
 
-const TECH_STACK_DATA: TechStackGroup[] = [
-  {
-    category: "FRONTEND",
-    tools: [
-      { name: "React", iconClass: "devicon-react-original colored" },
-      { name: "JavaScript", customIcon: <JavaScriptIcon /> },
-      { name: "TypeScript", iconClass: "devicon-typescript-plain colored" },
-      { name: "Next.js", iconClass: "devicon-nextjs-plain" },
-      { name: "Tailwind CSS", iconClass: "devicon-tailwindcss-plain colored" },
-      { name: "HTML5 & CSS3", iconClass: "devicon-html5-plain colored" },
-      { name: "Framer Motion", iconClass: "devicon-framermotion-original" },
-      { name: "D3.js", iconClass: "devicon-d3js-plain colored" },
-    ],
-  },
-  {
-    category: "BACKEND",
-    tools: [
-      { name: "Python", customIcon: <PythonIcon /> },
-      { name: "Node.js", iconClass: "devicon-nodejs-plain colored" },
-      { name: "FastAPI", iconClass: "devicon-fastapi-plain colored" },
-      { name: "Firebase & Firestore", iconClass: "devicon-firebase-plain colored" },
-    ],
-  },
-  {
-    category: "DEVOPS & TOOLS",
-    tools: [
-      { name: "Vercel", iconClass: "devicon-vercel-original" },
-      { name: "Railway", iconClass: "devicon-railway-original" },
-      { name: "AWS", customIcon: <AwsIcon /> },
-      { name: "Git & GitHub", iconClass: "devicon-git-plain colored" },
-    ],
-  },
-  {
-    category: "AI & DESIGN",
-    tools: [
-      { name: "Gemini & LLM APIs", customIcon: <GeminiIcon /> },
-      { name: "Claude AI", customIcon: <ClaudeIcon /> },
-      { name: "OpenAI Codex", customIcon: <CodexIcon /> },
-      { name: "Google Stitch", customIcon: <StitchIcon /> },
-      { name: "Figma & UI Systems", iconClass: "devicon-figma-plain colored" },
-    ],
-  },
-];
+/** Icons for the tools in data/site.ts, by name. */
+const TOOL_ICONS: Record<string, Omit<TechStackTool, 'name'>> = {
+  'React': { iconClass: "devicon-react-original colored" },
+  'JavaScript': { customIcon: <JavaScriptIcon /> },
+  'TypeScript': { iconClass: "devicon-typescript-plain colored" },
+  'Next.js': { iconClass: "devicon-nextjs-plain" },
+  'Tailwind CSS': { iconClass: "devicon-tailwindcss-plain colored" },
+  'HTML5 & CSS3': { iconClass: "devicon-html5-plain colored" },
+  'Framer Motion': { iconClass: "devicon-framermotion-original" },
+  'D3.js': { iconClass: "devicon-d3js-plain colored" },
+  'Python': { customIcon: <PythonIcon /> },
+  'Node.js': { iconClass: "devicon-nodejs-plain colored" },
+  'FastAPI': { iconClass: "devicon-fastapi-plain colored" },
+  'Firebase & Firestore': { iconClass: "devicon-firebase-plain colored" },
+  'Vercel': { iconClass: "devicon-vercel-original" },
+  'Railway': { iconClass: "devicon-railway-original" },
+  'AWS': { customIcon: <AwsIcon /> },
+  'Git & GitHub': { iconClass: "devicon-git-plain colored" },
+  'Gemini & LLM APIs': { customIcon: <GeminiIcon /> },
+  'Claude AI': { customIcon: <ClaudeIcon /> },
+  'OpenAI Codex': { customIcon: <CodexIcon /> },
+  'Google Stitch': { customIcon: <StitchIcon /> },
+  'Figma & UI Systems': { iconClass: "devicon-figma-plain colored" },
+};
 
-const SERVICES: Service[] = [
-  {
-    icon: <NavIcon3D name="portfolio" size={30} />,
-    title: "Portfolio websites",
-    description: "personal and professional sites that showcase your work with fast, polished builds"
-  },
-  {
-    icon: <NavIcon3D name="ecommerce" size={30} />,
-    title: "Ecommerce websites",
-    description: "online stores with checkout, product catalogs, and payment integrations"
-  },
-  {
-    icon: <NavIcon3D name="seo" size={30} />,
-    title: "SEO optimization",
-    description: "technical SEO and performance tuning to help sites rank and load faster"
-  },
-  {
-    icon: <NavIcon3D name="webapp" size={30} />,
-    title: "Web applications",
-    description: "custom dashboards and tools built with React, Next.js, and modern APIs"
-  },
-  {
-    icon: <NavIcon3D name="landing" size={30} />,
-    title: "Landing pages",
-    description: "high-converting single pages for launches, products, and campaigns"
-  },
-  {
-    icon: <NavIcon3D name="maintenance" size={30} />,
-    title: "Website maintenance",
-    description: "ongoing updates, bug fixes, and performance monitoring after launch"
-  }
-];
+const TECH_STACK_DATA: TechStackGroup[] = TECH_STACK.map((g) => ({
+  category: g.category,
+  tools: g.tools.map((name) => ({ name, ...TOOL_ICONS[name] })),
+}));
+
+const SERVICES: Service[] = SERVICE_DATA.map((s) => ({
+  icon: <NavIcon3D name={s.icon} size={30} />,
+  title: s.title,
+  description: s.description,
+}));
 
 /** The services diagram's flow order; copy comes from SERVICES unchanged. */
 const SERVICE_FLOW = [
@@ -427,118 +378,7 @@ const RESOURCES: ResourceGroup[] = [
   },
 ];
 
-interface ExperienceEntry {
-  id: string;
-  initials: string;
-  /** Official brand mark to render in the timeline tile instead of `initials`. */
-  logo?: 'upwork' | 'fiverr' | 'rakuten';
-  /**
-   * Path to a logo image for companies with no Simple Icons mark (most brands
-   * outside tech). Takes precedence over `initials`; `logo` wins over both.
-   */
-  logoSrc?: string;
-  /**
-   * For opaque black-on-white artwork (a JPG with no alpha). Inverting gives
-   * white-on-black, then `screen` drops the black to transparent — so the mark
-   * reads white on the dark tile instead of sitting in a white box.
-   */
-  logoInvertOnDark?: boolean;
-  /**
-   * Box size in px for `logoSrc` (default 26). Artwork with baked-in padding
-   * or a wide aspect renders small under object-contain, so it needs a larger
-   * box to reach the same optical size as the others.
-   */
-  logoSize?: number;
-  company: string;
-  location: string;
-  employmentType: string;
-  role: string;
-  /** 'YYYY-MM'. Duration is derived from these, so it never goes stale. */
-  start: string;
-  /** 'YYYY-MM', or null while the role is ongoing. */
-  end: string | null;
-  /** One line: what the job was. */
-  summary: string;
-  /** What the work actually involved, a short line each. */
-  highlights: string[];
-  skills: string[];
-}
-
-const EXPERIENCES: ExperienceEntry[] = [
-  {
-    id: 'broadheader',
-    initials: 'BH',
-    logoSrc: '/img/broadheaderlogo.jpg',
-    // Opaque black-on-white JPG — knocked out to white on the dark theme.
-    logoInvertOnDark: true,
-    company: 'Broadheader',
-    location: 'Remote',
-    employmentType: 'Full-time',
-    role: 'Fullstack Engineer Lead',
-    start: '2026-08',
-    end: null,
-    summary: 'Leading engineering across the stack, from API design through to interface polish.',
-    highlights: [
-      'Set architecture direction and run code review',
-      'Mentor the team and keep delivery predictable as the codebase grows',
-    ],
-    skills: ['React', 'TypeScript', 'Node.js', 'Next.js'],
-  },
-  {
-    id: 'png',
-    initials: 'P&G',
-    logoSrc: '/img/pglogo.webp',
-    // 600x300 artwork: a 44px box renders the sphere at ~22px, matching the others.
-    logoSize: 44,
-    company: 'P&G',
-    location: 'BGC, Taguig',
-    employmentType: 'Contract',
-    role: 'Fullstack Web Developer',
-    start: '2026-02',
-    end: '2026-07',
-    summary: 'Built SaaS and e-commerce websites for clients.',
-    highlights: [
-      'Integrated AI features into client products',
-      'Designed and built custom APIs behind the storefronts',
-    ],
-    skills: ['React', 'Express', 'TypeScript', 'Shopify'],
-  },
-  {
-    id: 'rcbc',
-    initials: 'RCBC',
-    logoSrc: '/img/rcbclogo.svg',
-    company: 'RCBC',
-    location: 'Makati, Metro Manila',
-    employmentType: 'Internship',
-    role: 'Frontend Developer Intern',
-    start: '2025-06',
-    end: '2025-12',
-    summary: 'Built banking UI components alongside the design team.',
-    highlights: [
-      'Built reusable React components and responsive Tailwind layouts',
-      'Wired the interface to internal REST endpoints',
-      'Helped migrate legacy pages into a typed, accessible component library',
-    ],
-    skills: ['React', 'TypeScript', 'Tailwind CSS', 'REST APIs'],
-  },
-  {
-    id: 'rakuten',
-    initials: 'RK',
-    logo: 'rakuten',
-    company: 'Rakuten',
-    location: 'London, United Kingdom',
-    employmentType: 'Full-time',
-    role: 'Web Developer & UI Designer',
-    start: '2024-10',
-    end: '2025-05',
-    summary: 'Designed and built interfaces for client sites.',
-    highlights: [
-      'Crafted UIs, component libraries and interactive media sites',
-      'Worked with design and backend engineers to ship client sites',
-    ],
-    skills: ['JavaScript', 'HTML/CSS', 'UI Design', 'Express', 'Figma'],
-  },
-];
+/* Experience entries live in data/site.ts. */
 
 const XP_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -1996,14 +1836,7 @@ interface ProcessNode {
   verb: string;
 }
 
-const PROCESS_NODES: ProcessNode[] = [
-  { hash: "9f2c1ab", name: "understand", desc: "listen first, talk later. the problem people describe is rarely the one that’s actually keeping them up at night.", lane: 'main', verb: "understanding" },
-  { hash: "4d7e05f", name: "plan", desc: "map the route before getting in the car. a messy sketch today saves a very tidy disaster next month.", lane: 'main', verb: "planning" },
-  { hash: "b18a3c6", name: "build", desc: "headphones on, world off. this is where the napkin drawings finally become something you can click.", lane: 'branch', verb: "building" },
-  { hash: "6c0f92d", name: "test", desc: "click everything like a curious stranger with too much free time, because eventually one will.", lane: 'branch', verb: "testing" },
-  { hash: "e35b7a4", name: "refine", desc: "sand the edges until nothing snags. if a button needs explaining, it isn’t finished yet.", lane: 'branch', verb: "refining" },
-  { hash: "a07d4e1", name: "done", desc: "", lane: 'main', verb: "done" },
-];
+const PROCESS_NODES: ProcessNode[] = HOW_I_THINK.map((n) => ({ ...n }));
 
 
 const prefersReducedMotion = () =>
@@ -2352,32 +2185,19 @@ interface ApproachStage {
 }
 
 /** Top to bottom, the same order a request travels through the diagram. */
-const APPROACH_STAGES: ApproachStage[] = [
-  {
-    id: 'ui',
-    tag: 'interface',
-    Icon: PaintBrushBroad,
-    tint: '#F2C4BE',
-    detailLabel: 'ui and interaction design',
-    detailDesc: 'design systems, micro-interactions, intuitive interfaces',
-  },
-  {
-    id: 'frontend',
-    tag: 'client',
-    Icon: Browsers,
-    tint: '#F3DC92',
-    detailLabel: 'frontend architecture',
-    detailDesc: 'scalable react apps, state management, responsive performance',
-  },
-  {
-    id: 'api',
-    tag: 'server',
-    Icon: DatabaseIcon,
-    tint: '#B9D4E4',
-    detailLabel: 'api and backend design',
-    detailDesc: 'rest apis, node.js microservices, cloud db integrations',
-  },
-];
+/** Icons and tints for the stages in data/site.ts, by id. */
+const STAGE_LOOK: Record<LayerId, Pick<ApproachStage, 'Icon' | 'tint'>> = {
+  ui: { Icon: PaintBrushBroad, tint: '#F2C4BE' },
+  frontend: { Icon: Browsers, tint: '#F3DC92' },
+  api: { Icon: DatabaseIcon, tint: '#B9D4E4' },
+};
+const APPROACH_STAGES: ApproachStage[] = APPROACH.stages.map((st) => ({
+  id: st.id,
+  tag: st.tag,
+  ...STAGE_LOOK[st.id],
+  detailLabel: st.label,
+  detailDesc: st.desc,
+}));
 
 /**
  * One request, staged like a stop-motion set: interface → client → server.
@@ -2581,7 +2401,7 @@ const ApproachSection: React.FC<{ theme: 'dark' | 'light'; isInView: boolean }> 
           className={`t-lead font-sans c-secondary ${animClass}`}
           style={{ animationDelay: '160ms' }}
         >
-          I build products end to end, from API design to pixel-level UI polish, with a bias toward clean, maintainable code.
+          {APPROACH.intro}
         </p>
         </div>
 
@@ -2784,6 +2604,7 @@ export default function App() {
       <BookCallModal isOpen={showBookCall} onClose={closeBookCall} />
       <HarvestSnakeModal isOpen={showGame} onClose={() => setShowGame(false)} theme={theme} />
       <IntroTour />
+      <ChatBot onBookCall={() => setShowBookCall(true)} />
 
       <div className="flex-1 min-w-0">
         <main>

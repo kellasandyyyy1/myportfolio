@@ -48,8 +48,28 @@ const SOCIALS = [
   { label: 'Email', icon: 'contact' as const, href: 'mailto:kellasandrei00@gmail.com', external: false },
 ];
 
-/** The island's morph: a soft, settled spring with just a hint of give. */
-const MORPH: Transition = { type: 'spring', visualDuration: 0.55, bounce: 0.14 };
+/**
+ * The island's morph. Opening is elastic: a springy overshoot that settles
+ * back, like the real Dynamic Island. Closing stays calm and quick.
+ */
+const MORPH_OPEN: Transition = { type: 'spring', visualDuration: 0.62, bounce: 0.36 };
+const MORPH_CLOSE: Transition = { type: 'spring', visualDuration: 0.5, bounce: 0.12 };
+/**
+ * Squash and stretch on the whole island as it opens: it widens and flattens,
+ * recoils, then settles, like a rubber band. Runs on the anchor wrapper so it
+ * never fights the header's own layout (width) animation.
+ */
+const STRETCH_OPEN = {
+  scaleX: [1, 1.07, 0.985, 1.012, 0.997, 1],
+  scaleY: [1, 0.9, 1.05, 0.988, 1.004, 1],
+  transition: { duration: 0.78, times: [0, 0.2, 0.45, 0.66, 0.84, 1], ease: 'easeInOut' as const },
+};
+/** Closing gets a single soft squeeze. */
+const STRETCH_CLOSE = {
+  scaleX: [1, 0.97, 1.008, 1],
+  scaleY: [1, 1.04, 0.995, 1],
+  transition: { duration: 0.5, times: [0, 0.35, 0.7, 1], ease: 'easeInOut' as const },
+};
 /** Panels grow out of the island a touch livelier. */
 const POP: Transition = { type: 'spring', visualDuration: 0.45, bounce: 0.18 };
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -83,7 +103,17 @@ export function DesktopIsland({
 
   const expanded = !scrolled || hovering || focused || panel !== null;
   const playing = audio.status === 'playing';
-  const morph: Transition = reduceMotion ? { duration: 0 } : MORPH;
+  // The transition is read when the layout changes, after `expanded` has
+  // flipped, so opening picks the elastic spring and closing the calm one.
+  const morph: Transition = reduceMotion ? { duration: 0 } : expanded ? MORPH_OPEN : MORPH_CLOSE;
+  // Squash-and-stretch only on a real change, never on first paint.
+  const wasExpanded = React.useRef(expanded);
+  const [stretch, setStretch] = React.useState<'open' | 'close' | null>(null);
+  React.useEffect(() => {
+    if (wasExpanded.current === expanded) return;
+    wasExpanded.current = expanded;
+    if (!reduceMotion) setStretch(expanded ? 'open' : 'close');
+  }, [expanded, reduceMotion]);
   const links = groups.flat();
   const current = links.find((l) => l.id === activeSection);
 
@@ -153,9 +183,17 @@ export function DesktopIsland({
     },
     exit: { opacity: 0, scale: 0.97, transition: { duration: reduceMotion ? 0 : 0.12, ease: 'easeIn' as const } },
   };
+  // Links pop in on a small spring, each overshooting a touch then settling.
   const linkIn = {
-    initial: reduceMotion ? { opacity: 0 } : { opacity: 0, y: 3 },
-    animate: { opacity: 1, y: 0, transition: { duration: reduceMotion ? 0 : 0.26, ease: EASE_OUT } },
+    initial: reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.86 },
+    animate: {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      transition: reduceMotion
+        ? { duration: 0 }
+        : { opacity: { duration: 0.2, ease: EASE_OUT }, default: { type: 'spring' as const, visualDuration: 0.42, bounce: 0.45 } },
+    },
   };
 
   return (
@@ -170,7 +208,12 @@ export function DesktopIsland({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
     >
-      <div className="di-anchor">
+      <motion.div
+        className="di-anchor"
+        // A new target each time `stretch` changes, so every open or close replays its keyframes.
+        animate={stretch === 'open' ? STRETCH_OPEN : stretch === 'close' ? STRETCH_CLOSE : undefined}
+        style={{ transformOrigin: '50% 0%' }}
+      >
         <LayoutGroup id="di">
           <motion.header
             layout
@@ -443,7 +486,7 @@ export function DesktopIsland({
             )}
           </AnimatePresence>
         </LayoutGroup>
-      </div>
+      </motion.div>
     </div>
   );
 }

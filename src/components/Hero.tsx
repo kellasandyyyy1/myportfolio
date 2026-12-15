@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { NavIcon3D } from './NavIcon3D';
 import { XeroxPortrait } from './XeroxPortrait';
 import { WorksFolder } from './WorksFolder';
+import { HERO_BIO, HERO_STATS, PROFILE, type BioPart, type ChipColour } from '../data/site';
 
 /**
  * Classic pixel arrow pointer, as on early Apple screens: white with a one-pixel
@@ -45,13 +46,29 @@ function PixelArrow() {
 }
 
 /** A word or phrase in the intro set as a pastel tag, like a prompt builder's tokens. */
-type ChipColour = 'pink' | 'green' | 'yellow' | 'grey' | 'lilac' | 'blue' | 'red' | 'dashed';
-function Chip({ c, pointer, children }: { c: ChipColour; pointer?: boolean; children: React.ReactNode }) {
+function Chip({ c, pointer, children }: { c: ChipColour; pointer?: boolean; children: React.ReactNode; key?: React.Key }) {
   return (
     <span className={`hx-chip${pointer ? ' has-pointer' : ''}`} data-c={c}>
       {children}
       {pointer && <PixelArrow />}
     </span>
+  );
+}
+
+/** One bio paragraph from data/site.ts: text runs and chips. */
+function Bio({ parts }: { parts: BioPart[] }) {
+  return (
+    <>
+      {parts.map((p, i) =>
+        typeof p === 'string' ? (
+          <React.Fragment key={i}>{p}</React.Fragment>
+        ) : (
+          <Chip key={i} c={p.c} pointer={p.pointer}>
+            {p.chip}
+          </Chip>
+        ),
+      )}
+    </>
   );
 }
 
@@ -140,24 +157,19 @@ export function Hero({ onBookCall }: { onBookCall: () => void }) {
         <div className="hx-intro">
           <h1 className="hx-name hx-in" data-tour="hero-name" style={{ '--d': '120ms' } as React.CSSProperties}>Kellas Andrei</h1>
           <p className="hx-copy hx-in" style={{ '--d': '190ms' } as React.CSSProperties}>
-            I'm a <Chip c="pink" pointer>designer</Chip> and <Chip c="green" pointer>fullstack web developer</Chip>, so
-            the <Chip c="dashed">thing you see</Chip> and the <Chip c="dashed">thing that runs it</Chip> come
-            from the same head. I build things meant to survive <Chip c="yellow">real traffic</Chip>, not
-            just the screenshot that ends up in the <Chip c="grey">pitch deck</Chip>.
+            <Bio parts={HERO_BIO[0]} />
           </p>
           <p className="hx-copy hx-in" style={{ '--d': '260ms' } as React.CSSProperties}>
-            I work across the whole stack, from <Chip c="lilac">the database</Chip> to{' '}
-            <Chip c="blue">the interface</Chip>, and I leave every codebase{' '}
-            <Chip c="green">a little cleaner</Chip> than I found it. Fewer surprises,
-            fewer <Chip c="red">2am fixes</Chip>, <Chip c="lilac">more sleep</Chip> for everyone.
+            <Bio parts={HERO_BIO[1]} />
           </p>
           <nav className="hx-links hx-in" aria-label="Links" style={{ '--d': '330ms' } as React.CSSProperties}>
-            <a href="https://github.com/kellasandyyyy1" target="_blank" rel="noopener noreferrer" data-tour="hero-social">
+            <a className="hx-btn" href={PROFILE.github} target="_blank" rel="noopener noreferrer" data-tour="hero-social">
               <Key><NavIcon3D name="github" size={24} /></Key>
               github <span className="hx-arrow" aria-hidden="true">↗</span>
             </a>
             <a
-              href="https://www.linkedin.com/in/andrei-wayne-kellas-03a6153a4"
+              className="hx-btn"
+              href={PROFILE.linkedin}
               data-tour="hero-social"
               target="_blank"
               rel="noopener noreferrer"
@@ -166,11 +178,11 @@ export function Hero({ onBookCall }: { onBookCall: () => void }) {
               linkedin <span className="hx-arrow" aria-hidden="true">↗</span>
             </a>
             {/* Blog lives on its own route and is intentionally absent from the nav. */}
-            <Link to="/blog">
+            <Link className="hx-btn" to="/blog">
               <Key><NavIcon3D name="blog" size={24} /></Key>
               blog <span className="hx-arrow" aria-hidden="true">↗</span>
             </Link>
-            <button type="button" data-tour="hero-book" data-sound="primary" onClick={onBookCall}>
+            <button type="button" className="hx-btn is-primary" data-tour="hero-book" data-sound="primary" onClick={onBookCall}>
               <Key><NavIcon3D name="calendar" size={24} /></Key>
               book a call <span className="hx-arrow" aria-hidden="true">↗</span>
             </button>
@@ -184,25 +196,18 @@ export function Hero({ onBookCall }: { onBookCall: () => void }) {
       </div>
 
       <dl className="hx-stats hx-in" style={{ '--d': '400ms' } as React.CSSProperties}>
-        <div className="hx-stat">
-          <dt>yrs shipping</dt>
-          <dd>1+</dd>
-        </div>
-        <div className="hx-stat">
-          <dt>projects built</dt>
-          <dd>15+</dd>
-        </div>
-        <div className="hx-stat">
-          <dt>technologies</dt>
-          <dd>12+</dd>
-        </div>
-        <div className="hx-stat hx-stat-place">
-          <dt>based in</dt>
-          <dd>
-            Manila, PH
-            <PhMap />
-          </dd>
-        </div>
+        {HERO_STATS.map((st) => {
+          const place = st.value === PROFILE.location;
+          return (
+            <div key={st.label} className={`hx-stat${place ? ' hx-stat-place' : ''}`}>
+              <dt>{st.label}</dt>
+              <dd>
+                {st.value}
+                {place && <PhMap />}
+              </dd>
+            </div>
+          );
+        })}
       </dl>
     </section>
   );

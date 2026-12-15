@@ -3,6 +3,8 @@ import express from 'express';
 import { existsSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { handleChatRequest } from '../api/_lib/chat.js';
+import { buildKnowledge } from '../api/_lib/knowledge.js';
 
 // dotenv's default target is '.env'. This project keeps its secrets in
 // '.env.local' (Vite's convention, already gitignored), so load that first.
@@ -149,6 +151,19 @@ app.get('/api/github-contributions', async (_req, res) => {
   }
 });
 
+/**
+ * Site chatbot: same handler as the Vercel function (api/chat.ts). The body is
+ * small JSON; anything malformed or oversized gets a generic 400, never a stack.
+ */
+app.all(
+  '/api/chat',
+  express.json({ limit: '32kb' }),
+  (req, res) => void handleChatRequest(req, res),
+);
+app.use('/api/chat', ((err, _req, res, _next) => {
+  res.status(400).json({ error: 'That message could not be sent. Please try again.' });
+}) as express.ErrorRequestHandler);
+
 // Serve the built SPA when a build exists. In dev, Vite serves the app on :3000
 // and proxies /api here, so this simply stays inactive until `npm run build` runs.
 const dist = path.resolve(__dirname, '../dist');
@@ -158,5 +173,7 @@ if (existsSync(path.join(dist, 'index.html'))) {
 }
 
 app.listen(PORT, () => {
+  const k = buildKnowledge();
+  console.log(`Chat knowledge: ${k.projects.length} projects, ${k.services.length} services${process.env.GROQ_API_KEY ? '' : ' (GROQ_API_KEY not set)'}`);
   console.log(`API listening on http://localhost:${PORT}`);
 });

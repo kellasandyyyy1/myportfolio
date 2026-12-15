@@ -49,12 +49,12 @@ const ROLES = [
 ];
 
 const TYPE_FAMILIES = [
-  { token: '--font-header', family: 'Chelsea Market', use: 'The hero name, project page titles, the works folder', sample: 'Kellas Andrei' },
+  { token: '--font-header', family: 'Geist Pixel (Square)', use: 'The hero name, project page titles, the works folder', sample: 'Kellas Andrei' },
   { token: '--font-cal', family: 'Cal Sans', use: 'Card, project and section titles; the 404', sample: 'Selected works' },
   { token: '--font-geist', family: 'Geist', use: 'Reading text, intro copy, UI', sample: 'Built to survive real traffic.' },
   { token: '--font-sans', family: 'Plus Jakarta Sans', use: 'Body default across sections', sample: 'Designer and full-stack developer.' },
   { token: '--font-mono', family: 'Geist', use: 'Labels, links, meta, numbers', sample: 'github ↗  linkedin ↗  2026' },
-  { token: '--font-pixel', family: 'Geist Pixel (Pixelify Sans)', use: 'Small retro accents', sample: 'PLAY AGAIN' },
+  { token: '--font-pixel', family: 'Geist Pixel (Square)', use: 'Small retro accents', sample: 'PLAY AGAIN' },
 ];
 
 const TYPE_SCALE = [
@@ -220,7 +220,7 @@ function buildTokensMarkdown() {
     row(['---', '---', '---']),
     ...TYPE_FAMILIES.map((f) => row([`\`${f.token}\``, f.family, f.use])),
     '',
-    'Fonts load from Google Fonts: Chelsea Market, Cal Sans, Geist, Plus Jakarta Sans, Pixelify Sans.',
+    'Fonts: Cal Sans, Geist and Plus Jakarta Sans from Google Fonts; Geist Pixel (Square) self-hosted from Vercel\'s geist package.',
     '',
     '## Typography — scale',
     '',
@@ -228,7 +228,7 @@ function buildTokensMarkdown() {
     row(['---', '---', '---']),
     ...TYPE_SCALE.map((t) => row([`\`${t.token}\``, `\`${t.value}\``, t.cls ? `\`.${t.cls}\`` : '—'])),
     '',
-    'Hero name: Chelsea Market. Section, card and project titles: Cal Sans, weight 400, letter-spacing about',
+    'Hero name: Geist Pixel. Section, card and project titles: Cal Sans, weight 400, letter-spacing about',
     '-0.035em, line-height ~1.05. Labels: Geist (via --font-mono), uppercase, letter-spacing 0.08em.',
     '',
     '## Spacing',
