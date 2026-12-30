@@ -1,7 +1,5 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { NavIcon3D } from './NavIcon3D';
-import { XeroxPortrait } from './XeroxPortrait';
 import { WorksFolder } from './WorksFolder';
 import { HERO_BIO, HERO_STATS, PROFILE, type BioPart, type ChipColour } from '../data/site';
 
@@ -72,15 +70,6 @@ function Bio({ parts }: { parts: BioPart[] }) {
   );
 }
 
-/** The 3D object beside each hero link; it lifts and tips when the link is hovered. */
-function Key({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="hx-obj" aria-hidden="true">
-      {children}
-    </span>
-  );
-}
-
 /**
  * Hand-sketched outline of the Philippines with a pin on Manila. Points are
  * plotted from rough lon/lat (x = (lon − 116.5) × 6, y = (19 − lat) × 6), so
@@ -129,28 +118,7 @@ export function Hero({ onBookCall }: { onBookCall: () => void }) {
             <span className="hx-stripes" />
           </div>
           <div className="hx-photo">
-            {/* Two-colour photocopy of the portrait in the site's moss and sand,
-                tuned so the face reads at a glance. With only two colours, noise
-                plus a random threshold is what carries the in-between tones: a
-                wide noise/threshold band makes ink density track the photo's
-                real shading (so cheeks, nose and jaw keep their form), fine
-                grain lets that dither blend into tone at display size, and the
-                sharpen pass keeps eyes, brows and mouth crisp. A narrow band
-                would posterise the face into a stencil. Focus matches the old
-                object-position. */}
-            <XeroxPortrait
-              src="/img/drei.png"
-              alt="Kellas Andrei"
-              focus={[0.5, 0.2]}
-              inkColor="#2F4A2B"
-              paperColor="#F1EBDC"
-              contrast={[20, 235]}
-              noiseAmount={32}
-              thresholdRange={[70, 185]}
-              grainSize={1}
-              sharpen={2}
-              speckRate={0.0012}
-            />
+            <img src="/img/drei.png" alt="Kellas Andrei" width={507} height={492} />
           </div>
         </figure>
 
@@ -163,28 +131,24 @@ export function Hero({ onBookCall }: { onBookCall: () => void }) {
             <Bio parts={HERO_BIO[1]} />
           </p>
           <nav className="hx-links hx-in" aria-label="Links" style={{ '--d': '330ms' } as React.CSSProperties}>
-            <a className="hx-btn" href={PROFILE.github} target="_blank" rel="noopener noreferrer" data-tour="hero-social">
-              <Key><NavIcon3D name="github" size={24} /></Key>
-              github <span className="hx-arrow" aria-hidden="true">↗</span>
+            <a className="text-link" href={PROFILE.github} target="_blank" rel="noopener noreferrer" data-tour="hero-social">
+              <span className="text-link-label">github</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
             </a>
             <a
-              className="hx-btn"
+              className="text-link"
               href={PROFILE.linkedin}
               data-tour="hero-social"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Key><NavIcon3D name="linkedin" size={24} /></Key>
-              linkedin <span className="hx-arrow" aria-hidden="true">↗</span>
+              <span className="text-link-label">linkedin</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
             </a>
             {/* Blog lives on its own route and is intentionally absent from the nav. */}
-            <Link className="hx-btn" to="/blog">
-              <Key><NavIcon3D name="blog" size={24} /></Key>
-              blog <span className="hx-arrow" aria-hidden="true">↗</span>
+            <Link className="text-link" to="/blog">
+              <span className="text-link-label">blog</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
             </Link>
-            <button type="button" className="hx-btn is-primary" data-tour="hero-book" data-sound="primary" onClick={onBookCall}>
-              <Key><NavIcon3D name="calendar" size={24} /></Key>
-              book a call <span className="hx-arrow" aria-hidden="true">↗</span>
+            <button type="button" className="text-link" data-tour="hero-book" data-sound="primary" onClick={onBookCall}>
+              <span className="text-link-label">book a call</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
             </button>
           </nav>
         </div>

@@ -22,7 +22,8 @@ import { XeroxPortrait } from './components/XeroxPortrait';
 import { DitherThumb } from './components/DitherThumb';
 import { ServicesDiagram } from './components/ServicesDiagram';
 import { BookCallModal } from './components/BookCallModal';
-import { GithubSection } from './components/GithubPunchCard';
+import { WorksShowcase } from './components/WorksShowcase';
+import { GithubSection } from './components/GithubActivity';
 import { useSoundMuted } from './lib/useSoundMuted';
 import BlogPage from './components/BlogPage';
 import { HarvestSnakeModal } from './components/HarvestSnake';
@@ -35,7 +36,6 @@ import { DesktopIsland } from './components/DesktopIsland';
 import { Hero } from './components/Hero';
 import { NotFound404 } from './components/NotFound404';
 import { DocumentationPage } from './components/DocumentationPage';
-import { ChatBot } from './components/ChatBot';
 import {
   GithubLogo,
   GithubLogo as Github,
@@ -54,7 +54,6 @@ import {
   Sun,
   Moon,
   Eye,
-  SquaresFour as LayoutGrid,
   FileText,
   Printer,
   Calendar,
@@ -69,7 +68,6 @@ import {
   Briefcase,
   Toolbox,
   Books,
-  ChatText as MessageSquare,
   Sparkle as Sparkles,
   Plant as Sprout,
   GameController as Gamepad2,
@@ -419,7 +417,12 @@ const ExperienceLogo = ({ exp, theme }: { exp: ExperienceEntry; theme: 'dark' | 
   }
 
   if (exp.logoSrc) {
-    const knockOut = theme === 'dark' && exp.logoInvertOnDark;
+    // Opaque black-on-white artwork: blend its background away in either theme.
+    const knockOut = !exp.logoInvertOnDark
+      ? null
+      : theme === 'dark'
+        ? { filter: 'invert(1)', mixBlendMode: 'screen' as const }
+        : { mixBlendMode: 'multiply' as const };
     return (
       <img
         src={exp.logoSrc}
@@ -429,7 +432,7 @@ const ExperienceLogo = ({ exp, theme }: { exp: ExperienceEntry; theme: 'dark' | 
         style={{
           width: exp.logoSize ?? 26,
           height: exp.logoSize ?? 26,
-          ...(knockOut ? { filter: 'invert(1)', mixBlendMode: 'screen' as const } : {}),
+          ...knockOut,
         }}
       />
     );
@@ -437,6 +440,91 @@ const ExperienceLogo = ({ exp, theme }: { exp: ExperienceEntry; theme: 'dark' | 
 
   // Falls back to initials — 4 characters still fit the tile at 12px mono.
   return <>{exp.initials}</>;
+};
+
+/**
+ * Work history as hairline rows. Each row carries what a CV is scanned for
+ * (role, company, dates) and opens to the detail underneath. The current role
+ * starts open; rows open independently so two can be compared.
+ */
+const ExperienceList = ({ theme, itemClass }: { theme: 'dark' | 'light'; itemClass: string }) => {
+  const [open, setOpen] = useState<ReadonlySet<string>>(
+    () => new Set(EXPERIENCES.filter((e) => e.end === null).map((e) => e.id)),
+  );
+  const toggle = (id: string) =>
+    setOpen((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  return (
+    <ol className="xp-list" aria-label="Work history, most recent first">
+      {EXPERIENCES.map((exp, index) => {
+        const isOpen = open.has(exp.id);
+        return (
+          <li key={exp.id} className={`xp-item ${itemClass}`} style={{ animationDelay: `${240 + index * 60}ms` }}>
+            <h3>
+              <button
+                type="button"
+                className="xp-row"
+                aria-expanded={isOpen}
+                aria-controls={`xp-${exp.id}`}
+                onClick={() => toggle(exp.id)}
+              >
+                <span className="xp-logo" aria-hidden="true">
+                  <ExperienceLogo exp={exp} theme={theme} />
+                </span>
+                <span className="xp-title">
+                  <span className="xp-role">{exp.role}</span>
+                  <span className="xp-company">
+                    {exp.company} · {exp.employmentType}
+                  </span>
+                </span>
+                <span className="xp-when">
+                  <span className="xp-dates">
+                    {exp.end === null && <i aria-hidden="true" />}
+                    <span>
+                      <time dateTime={exp.start}>{formatYm(exp.start)}</time>
+                      {' – '}
+                      {exp.end === null ? 'Present' : <time dateTime={exp.end}>{formatYm(exp.end)}</time>}
+                    </span>
+                  </span>
+                  <span>{formatTenure(exp.start, exp.end)}</span>
+                </span>
+                <span className="xp-toggle" aria-hidden="true" />
+              </button>
+            </h3>
+
+            <div id={`xp-${exp.id}`} className={`xp-detail${isOpen ? ' is-open' : ''}`}>
+              <div className="xp-detail-clip">
+                <div className="xp-detail-body">
+                  <div>
+                    <p className="xp-summary">{exp.summary}</p>
+                    <ul className="xp-highlights">
+                      {exp.highlights.map((h) => (
+                        <li key={h}>{h}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <dl className="xp-facts">
+                    <div>
+                      <dt>Location</dt>
+                      <dd>{exp.location}</dd>
+                    </div>
+                    <div>
+                      <dt>Stack</dt>
+                      <dd>{exp.skills.join(', ')}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
 };
 
 // --- Components ---
@@ -1078,9 +1166,6 @@ const ResourcesGrid = (_props: { theme: 'dark' | 'light' }) => {
   );
 };
 
-type WorksView = 'grid' | 'list';
-const WORKS_VIEW_KEY = 'works-view-mode';
-
 /**
  * Where the page was when a project page opened, so "← my works" can land on
  * the grid exactly where the visitor left it.
@@ -1145,7 +1230,7 @@ const DITHER_RESOLVED = 3;
  * Editorial card: a two-tone dithered thumbnail over a flat light info panel
  * (title, description, and the ↗ in the footer). Hover or keyboard focus resolves the
  * dither in four hard-cut steps (3px → 2px → 1px → original) and steps back on
- * leave. Shared by the works grid and the browse-all modal.
+ * leave. Used by the browse-all modal.
  */
 const WorkCard: React.FC<{ project: WorkProject; onNavigate?: () => void }> = ({ project, onNavigate }) => {
   const [step, setStep] = useState(0);
@@ -1200,8 +1285,6 @@ const siteHost = (url?: string) => {
   }
 };
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
 /** Steady drift, in px per second, and the pause after the visitor moves it. */
 const DRIFT_PX_PER_SEC = 32;
 const RESUME_AFTER_MS = 1200;
@@ -1215,7 +1298,6 @@ const RESUME_AFTER_MS = 1200;
  */
 const WorksCarousel: React.FC<{ onNavigate: () => void }> = ({ onNavigate }) => {
   const trackRef = React.useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
   const reduceMotion = useReducedMotion();
   /** Float position: some browsers round scrollLeft, so the drift keeps its own. */
   const pos = React.useRef(0);
@@ -1247,7 +1329,6 @@ const WorksCarousel: React.FC<{ onNavigate: () => void }> = ({ onNavigate }) => 
     if (!track) return;
     // While the visitor is moving it, follow them.
     if (interacting()) pos.current = track.scrollLeft;
-    setIndex(Math.round(track.scrollLeft / step()) % WORKS.length);
   };
 
   // The drift: never stops; it only steps aside while the visitor moves the row.
@@ -1324,9 +1405,6 @@ const WorksCarousel: React.FC<{ onNavigate: () => void }> = ({ onNavigate }) => 
         <button type="button" className="mm-carousel-arrow" aria-label="Previous project" onClick={() => go(-1)}>
           <ArrowLeft size={16} weight="regular" aria-hidden="true" />
         </button>
-        <span className="mm-carousel-count">
-          {pad2(index + 1)} / {pad2(WORKS.length)}
-        </span>
         <button type="button" className="mm-carousel-arrow" aria-label="Next project" onClick={() => go(1)}>
           <ArrowRight size={16} weight="regular" aria-hidden="true" />
         </button>
@@ -1440,13 +1518,13 @@ const ProjectPage: React.FC<{ project: WorkProject }> = ({ project }) => {
       {(project.liveUrl || project.repoUrl) && (
         <div className="pp-actions">
           {project.liveUrl && (
-            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="pp-primary">
-              visit live site <span aria-hidden="true">↗</span>
+            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="text-link">
+              <span className="text-link-label">visit live site</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
             </a>
           )}
           {project.repoUrl && (
-            <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className="pp-secondary">
-              view code <span aria-hidden="true">↗</span>
+            <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className="text-link">
+              <span className="text-link-label">view code</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
             </a>
           )}
         </div>
@@ -1488,38 +1566,6 @@ const ProjectPage: React.FC<{ project: WorkProject }> = ({ project }) => {
   );
 };
 
-
-/**
- * Grid/list switch for the works section: a two-option segmented control. Each
- * option carries its icon and name, and a sand tile slides under the current one.
- */
-const WorksViewToggle: React.FC<{
-  view: WorksView;
-  onChange: (next: WorksView) => void;
-  theme: 'dark' | 'light';
-  className?: string;
-}> = ({ view, onChange, className = '' }) => {
-  const option = (mode: WorksView, label: string, icon: React.ReactNode) => (
-    <button
-      type="button"
-      onClick={() => onChange(mode)}
-      aria-label={label}
-      aria-pressed={view === mode}
-      className="vt-opt"
-    >
-      {icon}
-      <span aria-hidden="true">{mode}</span>
-    </button>
-  );
-
-  return (
-    <div role="group" aria-label="Works layout" className={`vt ${className}`} data-view={view}>
-      <span className="vt-thumb" aria-hidden="true" />
-      {option('grid', 'Grid view', <LayoutGrid weight="regular" size={14} />)}
-      {option('list', 'List view', <List weight="regular" size={14} />)}
-    </div>
-  );
-};
 
 const AllProjectsModal = ({
   isOpen,
@@ -1882,8 +1928,6 @@ function useRevealOnce() {
 }
 
 interface GitGraphGeometry {
-  /** Fixed height of every row; node centres sit at rowH·i + rowH/2. */
-  rowH: number;
   gutter: number;
   mainX: number;
   branchX: number;
@@ -1892,27 +1936,35 @@ interface GitGraphGeometry {
 }
 
 /** Desktop and tablet share one geometry; phones get a tighter gutter. */
-const GIT_GRAPH_WIDE: GitGraphGeometry = { rowH: 64, gutter: 72, mainX: 20, branchX: 48, r: 7, rMerge: 10 };
-const GIT_GRAPH_NARROW: GitGraphGeometry = { rowH: 60, gutter: 56, mainX: 14, branchX: 36, r: 6, rMerge: 9 };
+const GIT_GRAPH_WIDE: GitGraphGeometry = { gutter: 72, mainX: 20, branchX: 48, r: 7, rMerge: 10 };
+const GIT_GRAPH_NARROW: GitGraphGeometry = { gutter: 48, mainX: 10, branchX: 30, r: 6, rMerge: 9 };
+
+/** A row as laid out: its box, and the centre line of its title. */
+interface GitRow {
+  top: number;
+  height: number;
+  titleY: number;
+}
 
 /**
- * Every coordinate in the graph comes from here, so nodes stay on their row's
- * text centre at any rowH. The branch forks at the commit before the first
- * branch step and merges into the last commit.
+ * Every coordinate in the graph comes from the measured rows, so each node
+ * sits level with its step's title however the text wraps. The branch forks at
+ * the commit before the first branch step and merges into the last commit.
  */
-function buildGitGraph(g: GitGraphGeometry, lanes: GitLane[]) {
-  const cy = (i: number) => g.rowH * i + g.rowH / 2;
+function buildGitGraph(g: GitGraphGeometry, lanes: GitLane[], rows: GitRow[]) {
+  const cy = (i: number) => rows[i]?.titleY ?? 0;
   const last = lanes.length - 1;
   const fork = lanes.indexOf('branch') - 1;
   const lastBranch = lanes.lastIndexOf('branch');
-  const k = g.rowH * 0.55;
+  const kOut = (cy(fork + 1) - cy(fork)) * 0.55;
+  const kIn = (cy(last) - cy(lastBranch)) * 0.55;
 
   const main = `M ${g.mainX} ${cy(0)} L ${g.mainX} ${cy(last)}`;
   const branch = [
     `M ${g.mainX} ${cy(fork)}`,
-    `C ${g.mainX} ${cy(fork) + k}, ${g.branchX} ${cy(fork + 1) - k}, ${g.branchX} ${cy(fork + 1)}`,
+    `C ${g.mainX} ${cy(fork) + kOut}, ${g.branchX} ${cy(fork + 1) - kOut}, ${g.branchX} ${cy(fork + 1)}`,
     `L ${g.branchX} ${cy(lastBranch)}`,
-    `C ${g.branchX} ${cy(lastBranch) + k}, ${g.mainX} ${cy(last) - k}, ${g.mainX} ${cy(last)}`,
+    `C ${g.branchX} ${cy(lastBranch) + kIn}, ${g.mainX} ${cy(last) - kIn}, ${g.mainX} ${cy(last)}`,
   ].join(' ');
 
   const nodes = lanes.map((lane, i) => ({
@@ -1926,12 +1978,8 @@ function buildGitGraph(g: GitGraphGeometry, lanes: GitLane[]) {
   const m = nodes[last];
   const check = `M ${m.x - g.rMerge * 0.42} ${m.y + g.rMerge * 0.02} L ${m.x - g.rMerge * 0.1} ${m.y + g.rMerge * 0.34} L ${m.x + g.rMerge * 0.45} ${m.y - g.rMerge * 0.32}`;
 
-  return { width: g.gutter, height: g.rowH * lanes.length, main, branch, nodes, check };
+  return { main, branch, nodes, check };
 }
-
-/** Auto-step: one commit every 3s, starting once the entrance (done lands ~1.7s) has finished. */
-const AUTO_STEP_MS = 3000;
-const AUTO_START_MS = 2000;
 
 /** Entrance timing (ms): nodes stagger from 150ms; the branch grows after plan; done lands last. */
 const GG_NODE_START = 150;
@@ -1943,14 +1991,18 @@ const GG_MERGE_AT = 1200;
  * test and refine on a side branch, merged back into main at done. The rows
  * are the content; the SVG in the gutter is decoration drawn to match them.
  */
-const GitGraph: React.FC<{ onActivate?: (index: number) => void }> = ({ onActivate }) => {
+const GitGraph: React.FC = () => {
   const { ref, revealed, reduced } = useRevealOnce();
   const [narrow, setNarrow] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
   );
   const [hot, setHot] = useState<number | null>(null);
-  const [tallest, setTallest] = useState(0);
-  const textRefs = React.useRef<(HTMLDivElement | null)[]>([]);
+  // Where the highlight and halo sit. They keep the last row while fading out,
+  // so moving between rows glides instead of blinking off and on.
+  const [pos, setPos] = useState(0);
+  const [rows, setRows] = useState<GitRow[]>([]);
+  const rowRefs = React.useRef<(HTMLLIElement | null)[]>([]);
+  const lineRefs = React.useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)');
@@ -1959,102 +2011,46 @@ const GitGraph: React.FC<{ onActivate?: (index: number) => void }> = ({ onActiva
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // If any row's text wraps past the base row height, every row grows with it,
-  // so the graph and the text can never drift apart.
-  useEffect(() => {
+  // Rows take their natural height; the graph is drawn to match, before paint
+  // and again whenever the text rewraps.
+  React.useLayoutEffect(() => {
     const measure = () =>
-      setTallest(Math.max(0, ...textRefs.current.map((el) => el?.offsetHeight ?? 0)));
+      setRows(
+        rowRefs.current.map((row, i) => {
+          const line = lineRefs.current[i];
+          if (!row || !line) return { top: 0, height: 0, titleY: 0 };
+          const padTop = parseFloat(getComputedStyle(row).paddingTop);
+          return { top: row.offsetTop, height: row.offsetHeight, titleY: row.offsetTop + padTop + line.offsetHeight / 2 };
+        }),
+      );
     const ro = new ResizeObserver(measure);
-    textRefs.current.forEach((el) => el && ro.observe(el));
+    rowRefs.current.forEach((el) => el && ro.observe(el));
     measure();
     return () => ro.disconnect();
   }, []);
 
-  const base = narrow ? GIT_GRAPH_NARROW : GIT_GRAPH_WIDE;
-  const rowH = Math.max(base.rowH, Math.ceil(tallest + 16));
-  const graph = buildGitGraph({ ...base, rowH }, PROCESS_NODES.map((n) => n.lane));
+  const geometry = narrow ? GIT_GRAPH_NARROW : GIT_GRAPH_WIDE;
+  const graph = buildGitGraph(geometry, PROCESS_NODES.map((n) => n.lane), rows);
   const last = PROCESS_NODES.length - 1;
   const delayFor = (i: number) => (i === last ? GG_MERGE_AT : GG_NODE_START + i * GG_NODE_STEP);
-
-  // Where the row highlight and node halo sit. It keeps the last row while they
-  // fade out, so moving between rows glides instead of blinking off and on.
-  const [pos, setPos] = useState(0);
-  const posRef = React.useRef(0);
-
-  // Auto-step state: paused while the visitor drives the graph, resumed a beat
-  // after they leave, and only while the section is actually on screen.
-  const userRef = React.useRef(false);
-  const holdUntilRef = React.useRef(0);
-  const inViewRef = React.useRef(false);
-
-  const activate = (i: number) => {
-    setHot(i);
-    setPos(i);
-    posRef.current = i;
-    onActivate?.(i);
-  };
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => {
-      inViewRef.current = entry.isIntersecting;
-    }, { threshold: 0.2 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ref]);
-
-  // Every 3s the highlight glides to the next commit, wrapping from done back
-  // to understand. Starts once the entrance animation has played. Off under
-  // reduced motion, since it's self-changing content.
-  useEffect(() => {
-    if (reduced || !revealed) return;
-    let interval: number | undefined;
-    const start = window.setTimeout(() => {
-      if (!userRef.current) setHot(posRef.current);
-      interval = window.setInterval(() => {
-        if (document.hidden || !inViewRef.current || userRef.current || Date.now() < holdUntilRef.current) return;
-        const next = (posRef.current + 1) % PROCESS_NODES.length;
-        posRef.current = next;
-        setPos(next);
-        setHot(next);
-      }, AUTO_STEP_MS);
-    }, AUTO_START_MS);
-    return () => {
-      window.clearTimeout(start);
-      window.clearInterval(interval);
-    };
-  }, [revealed, reduced]);
-
-  const pauseAuto = () => { userRef.current = true; };
-  const resumeAuto = () => {
-    userRef.current = false;
-    holdUntilRef.current = Date.now() + AUTO_STEP_MS;
-    // With auto-stepping on, the highlight stays where the visitor left it and
-    // carries on from there; without it, it simply fades out.
-    if (reduced) setHot(null);
-  };
-
   const haloNode = graph.nodes[pos];
 
   return (
     <div
       ref={ref}
       className={`gg ${revealed ? 'is-in' : ''} ${reduced ? 'is-still' : ''}`}
-      style={{ '--gg-row': `${rowH}px`, '--gg-gutter': `${graph.width}px` } as React.CSSProperties}
-      onMouseEnter={pauseAuto}
-      onMouseLeave={resumeAuto}
+      style={{ '--gg-gutter': `${geometry.gutter}px` } as React.CSSProperties}
+      onMouseLeave={() => setHot(null)}
     >
       <span
         className={`gg-hl ${hot !== null ? 'is-on' : ''}`}
-        style={{ '--pos': pos } as React.CSSProperties}
+        style={{ height: rows[pos]?.height, transform: `translateY(${rows[pos]?.top ?? 0}px)` }}
         aria-hidden="true"
       />
       <svg
         className="gg-svg"
-        width={graph.width}
-        height={graph.height}
-        viewBox={`0 0 ${graph.width} ${graph.height}`}
+        width={geometry.gutter}
+        height="100%"
         aria-hidden="true"
       >
         <path className="gg-main" d={graph.main} pathLength={1} />
@@ -2063,7 +2059,7 @@ const GitGraph: React.FC<{ onActivate?: (index: number) => void }> = ({ onActiva
           className={`gg-halo ${hot !== null ? 'is-on' : ''}`}
           cx={0}
           cy={0}
-          r={base.rMerge + 5}
+          r={geometry.rMerge + 5}
           style={{ transform: `translate(${haloNode.x}px, ${haloNode.y}px)` }}
         />
         {graph.nodes.map((n, i) => (
@@ -2076,7 +2072,7 @@ const GitGraph: React.FC<{ onActivate?: (index: number) => void }> = ({ onActiva
               className={`gg-node ${n.merge ? 'is-merge' : n.lane} ${hot === i ? 'is-hot' : ''}`}
               cx={n.x}
               cy={n.y}
-              r={n.merge ? base.rMerge : base.r}
+              r={n.merge ? geometry.rMerge : geometry.r}
             />
             {n.merge && <path className="gg-check" d={graph.check} />}
           </g>
@@ -2087,22 +2083,16 @@ const GitGraph: React.FC<{ onActivate?: (index: number) => void }> = ({ onActiva
         {PROCESS_NODES.map((node, i) => (
           <li
             key={node.hash}
-            tabIndex={0}
+            ref={(el) => { rowRefs.current[i] = el; }}
             className={`gg-row ${hot === i ? 'is-hot' : ''}`}
             style={{ '--d': `${delayFor(i)}ms` } as React.CSSProperties}
-            onMouseEnter={() => activate(i)}
-            onFocus={() => {
-              pauseAuto();
-              activate(i);
+            onMouseEnter={() => {
+              setHot(i);
+              setPos(i);
             }}
-            onBlur={(e) => {
-              // Tabbing to the next row keeps control; leaving the list hands it back.
-              if (!(e.relatedTarget as HTMLElement | null)?.closest?.('.gg-row')) resumeAuto();
-            }}
-            onClick={() => activate(i)}
           >
-            <div className="gg-text" ref={(el) => { textRefs.current[i] = el; }}>
-              <div className="gg-line">
+            <div className="gg-text">
+              <div className="gg-line" ref={(el) => { lineRefs.current[i] = el; }}>
                 <span className="gg-hash t-mono font-mono">{node.hash}</span>
                 <span className="gg-name t-h3 font-sans">{node.name}</span>
                 {i === last && <span className="gg-head t-label font-mono">HEAD → main</span>}
@@ -2115,60 +2105,6 @@ const GitGraph: React.FC<{ onActivate?: (index: number) => void }> = ({ onActiva
     </div>
   );
 };
-
-/**
- * The section's illustration: the animated drummer, with the still as the
- * reduced-motion fallback. The still's filename has spaces, so it's encoded.
- */
-const HOW_I_THINK_GIF = '/gif/drummer_head_turn_stop_motion.gif';
-const HOW_I_THINK_IMAGE = encodeURI('/img/how i think image .png');
-
-/**
- * Palette duotones for the illustration: the image goes to greyscale, its
- * contrast is stretched, then its dark-to-light range is mapped onto three
- * palette tones. CSS picks the light or dark one through --hit-duo.
- */
-const DUOTONES = {
-  // moss → sage → sage-soft
-  light: { r: '0.184 0.435 0.863', g: '0.290 0.541 0.902', b: '0.169 0.373 0.812' },
-  // dark sage-soft → sage → soft sage
-  dark: { r: '0.173 0.561 0.663', g: '0.196 0.651 0.749', b: '0.149 0.494 0.588' },
-};
-
-const HowIThinkSection = (_props: { theme: 'dark' | 'light' }) => (
-  // Left-anchored and capped, so leftover page width can't open a dead zone
-  // between the graph and the illustration. Side by side only from lg; on
-  // tablets the illustration stacks below the graph, and on phones above it.
-  <div className="flex flex-col lg:flex-row lg:gap-20 lg:items-center lg:max-w-[920px]">
-    <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
-      {(['light', 'dark'] as const).map((mode) => (
-        <filter key={mode} id={`hit-duo-${mode}`} colorInterpolationFilters="sRGB">
-          <feColorMatrix type="saturate" values="0" />
-          <feComponentTransfer>
-            <feFuncR type="linear" slope="1.7" intercept="-0.2" />
-            <feFuncG type="linear" slope="1.7" intercept="-0.2" />
-            <feFuncB type="linear" slope="1.7" intercept="-0.2" />
-          </feComponentTransfer>
-          <feComponentTransfer>
-            <feFuncR type="table" tableValues={DUOTONES[mode].r} />
-            <feFuncG type="table" tableValues={DUOTONES[mode].g} />
-            <feFuncB type="table" tableValues={DUOTONES[mode].b} />
-          </feComponentTransfer>
-        </filter>
-      ))}
-    </svg>
-    <figure className="hit-art w-full max-w-[220px] sm:max-w-[300px] mx-auto mb-8 sm:mb-0 sm:mt-10 lg:mt-0 sm:order-2 lg:flex-none lg:mr-0 lg:ml-auto lg:w-[380px] lg:max-w-[380px]">
-      <picture>
-        <source srcSet={HOW_I_THINK_IMAGE} media="(prefers-reduced-motion: reduce)" />
-        <img src={HOW_I_THINK_GIF} alt="Illustration of a drummer mid-beat" loading="lazy" />
-      </picture>
-    </figure>
-
-    <div className="w-full lg:w-auto min-w-0 sm:order-1 lg:flex-initial select-none">
-      <GitGraph />
-    </div>
-  </div>
-);
 
 // --- My Approach: system diagram ---
 
@@ -2495,23 +2431,6 @@ export default function App() {
   const [showGame, setShowGame] = useState(false);
   const [showAllProjects, setShowAllProjects] = useState(false);
 
-  // Mirrors desktop, which is grid-only, unless the visitor chose otherwise.
-  const [worksView, setWorksViewState] = useState<WorksView>(() => {
-    try {
-      return localStorage.getItem(WORKS_VIEW_KEY) === 'list' ? 'list' : 'grid';
-    } catch {
-      return 'grid';
-    }
-  });
-
-  const setWorksView = (next: WorksView) => {
-    setWorksViewState(next);
-    try {
-      localStorage.setItem(WORKS_VIEW_KEY, next);
-    } catch {
-      // Storage blocked — choice still applies for this session.
-    }
-  };
   const [aboutRef, aboutInView] = useSectionInView();
   const [expRef, expInView] = useSectionInView();
   const [stackRef, stackInView] = useSectionInView();
@@ -2604,7 +2523,6 @@ export default function App() {
       <BookCallModal isOpen={showBookCall} onClose={closeBookCall} />
       <HarvestSnakeModal isOpen={showGame} onClose={() => setShowGame(false)} theme={theme} />
       <IntroTour />
-      <ChatBot onBookCall={() => setShowBookCall(true)} />
 
       <div className="flex-1 min-w-0">
         <main>
@@ -2643,12 +2561,12 @@ export default function App() {
 
                 {/* --- How I Think Section --- */}
                 <section id="process" className={`section border-t border-[var(--sand-deep)]`}>
-                  <div className="section-head">
+                  <div className="section-head lg:text-center">
                     <h2 className="t-h2 c-primary font-header lowercase">
                       how i think
                     </h2>
                   </div>
-                  <HowIThinkSection theme={theme} />
+                  <GitGraph />
                 </section>
               </>
             )}
@@ -2666,75 +2584,11 @@ export default function App() {
                     </p>
                   </div>
 
-                  <ol className="xp-list" aria-label="Work history, most recent first">
-                    {EXPERIENCES.map((exp, index) => {
-                      const isLast = index === EXPERIENCES.length - 1;
-                      const isCurrent = exp.end === null;
-                      return (
-                        <li
-                          key={exp.id}
-                          className={`xp-item ${isCurrent ? 'is-current' : ''} ${getAnimClass(expInView)}`}
-                          style={{ animationDelay: `${240 + index * 60}ms` }}
-                        >
-                          {/* Timeline rail: logo tile, then the line down to the next role */}
-                          <div className="xp-rail" aria-hidden="true">
-                            <div className="xp-logo">
-                              <ExperienceLogo exp={exp} theme={theme} />
-                            </div>
-                            {!isLast && <div className="xp-line" />}
-                          </div>
-
-                          <article className="xp-body">
-                            <header className="xp-head">
-                              <div className="min-w-0">
-                                <h3 className="xp-role">{exp.role}</h3>
-                                <p className="xp-company">
-                                  <span className="xp-company-name">{exp.company}</span>
-                                  <span aria-hidden="true"> · </span>
-                                  {exp.employmentType}
-                                  <span aria-hidden="true"> · </span>
-                                  {exp.location}
-                                </p>
-                              </div>
-
-                              <div className="xp-when">
-                                <span className="xp-dates">
-                                  <time dateTime={exp.start}>{formatYm(exp.start)}</time>
-                                  {' – '}
-                                  {isCurrent ? 'Present' : <time dateTime={exp.end!}>{formatYm(exp.end!)}</time>}
-                                </span>
-                                <span className="xp-tenure">
-                                  {isCurrent && <span className="xp-now"><i aria-hidden="true" />current</span>}
-                                  {formatTenure(exp.start, exp.end)}
-                                </span>
-                              </div>
-                            </header>
-
-                            <p className="xp-summary">{exp.summary}</p>
-
-                            <ul className="xp-highlights">
-                              {exp.highlights.map((h) => (
-                                <li key={h}>{h}</li>
-                              ))}
-                            </ul>
-
-                            <div className="xp-stack">
-                              <span className="xp-stack-label">stack</span>
-                              <ul className="xp-tags" aria-label={`Tools used at ${exp.company}`}>
-                                {exp.skills.map((skill) => (
-                                  <li key={skill}>{skill.toLowerCase()}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          </article>
-                        </li>
-                      );
-                    })}
-                  </ol>
+                  <ExperienceList theme={theme} itemClass={getAnimClass(expInView)} />
 
                   {/* Experience bottom footer */}
                   <div
-                    className={`border-t pt-6 mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${getAnimClass(expInView)} border-[var(--sand-deep)]`}
+                    className={`pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${getAnimClass(expInView)}`}
                     style={{ animationDelay: `${240 + EXPERIENCES.length * 60}ms` }}
                   >
                     <div className="t-small font-sans c-secondary">
@@ -2745,35 +2599,23 @@ export default function App() {
                         href="https://github.com/kellasandyyyy1"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`transition-colors inline-flex items-center gap-2 t-mono font-mono lowercase whitespace-nowrap shrink-0 group text-[var(--ink-body)] hover:text-[var(--accent-ink)]`}
+                        className="text-link"
                       >
-                        <NavIcon3D name="github" size={18} />
-                        <span>github</span>
-                        <ArrowUpRight weight="light" size={14} className={
-                          'text-[var(--ink-muted)] group-hover:text-[var(--accent-ink)]'
-                        } />
+                        <span className="text-link-label">github</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
                       </a>
                       <a
                         href="https://www.linkedin.com/in/andrei-wayne-kellas-03a6153a4"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`transition-colors inline-flex items-center gap-2 t-mono font-mono lowercase whitespace-nowrap shrink-0 group text-[var(--ink-body)] hover:text-[var(--accent-ink)]`}
+                        className="text-link"
                       >
-                        <NavIcon3D name="linkedin" size={18} />
-                        <span>LINKEDIN</span>
-                        <ArrowUpRight weight="light" size={14} className={
-                          'text-[var(--ink-muted)] group-hover:text-[var(--accent-ink)]'
-                        } />
+                        <span className="text-link-label">linkedin</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
                       </a>
                       <button
                         data-sound="primary" onClick={() => setShowBookCall(true)}
-                        className={`transition-colors inline-flex items-center gap-2 t-mono font-mono lowercase whitespace-nowrap shrink-0 cursor-pointer group text-[var(--ink-body)] hover:text-[var(--accent-ink)]`}
+                        className="text-link"
                       >
-                        <NavIcon3D name="calendar" size={18} />
-                        <span>BOOK CALL</span>
-                        <ArrowUpRight weight="light" size={14} className={
-                          'text-[var(--ink-muted)] group-hover:text-[var(--accent-ink)]'
-                        } />
+                        <span className="text-link-label">book a call</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
                       </button>
                     </div>
                   </div>
@@ -2912,104 +2754,31 @@ export default function App() {
               <>
                 {/* --- Projects Section --- */}
                 <section id="projects" className={`section border-t select-none overflow-hidden border-[var(--sand-deep)]`}>
-                  <div className="section-head flex justify-between items-start gap-4">
-                    <div className="min-w-0">
-                      {/* The toggle sits on the heading's own line so it reads as
-                          belonging to "my works". It is deliberately NOT grouped with
-                          the 01—08 page indicator, which is unrelated and stays far
-                          right on its own. */}
-                      <div className="flex items-center gap-3 md:gap-4">
-                        <h2 className="t-h2 c-primary font-header lowercase">
-                          my works
-                        </h2>
-                        <WorksViewToggle
-                          view={worksView}
-                          onChange={setWorksView}
-                          theme={theme}
-                          className="shrink-0"
-                        />
-                      </div>
-                    </div>
-
-                    <span className={`shrink-0 flex items-center gap-1 t-label font-mono text-[var(--ink-muted)]`}>
-                      
-                      <ArrowUpRight weight="light" size={10} className="shrink-0" />
-                    </span>
-                  </div>
-
-                  {/* Works — ONE state-driven render for every breakpoint. The old
-                      separate `hidden md:grid` desktop block is gone, so the toggle is
-                      the single source of truth for which view is active. Horizontal
-                      padding comes from the <section> (px-6 md:px-12 max-w-7xl), the
-                      same container the other sections use. */}
-                  <div>
-                    {worksView === 'grid' && (
-                      <div
-                        key="works-grid"
-                        className="works-fade wk-grid"
-                      >
-                        {WORKS.map((project) => (
-                          <WorkCard key={project.slug} project={project} />
-                        ))}
-                      </div>
-                    )}
-
-                    {worksView === 'list' && (
-                      // Capped so rows don't stretch to absurd line lengths on wide
-                      // screens; matches the max-width convention used elsewhere.
-                      <div key="works-list" className="wl-list">
-                        {WORKS.map((project, index) => (
-                          <WorkRow key={project.slug} project={project} index={index} />
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Browse all row — shared by both views. In grid view it needs its
-                        own top edge; in list view it inherits one from the row above. */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      className={`wk-all ${worksView === 'grid' ? 'is-grid' : ''}`}
-                      onClick={() => setShowAllProjects(true)}
-                    >
-                      <span className="wk-all-label">browse all</span>
-
-                      <span className="wk-all-end">
-                        <span className="wk-all-tag">all</span>
-                        <ArrowUpRight weight="light" size={13} className="wk-arrow" />
-                      </span>
-                    </motion.div>
-                  </div>
+                  <WorksShowcase onOpen={rememberWorksScroll} onBrowseAll={() => setShowAllProjects(true)} />
                 </section>
 
                 {/* --- GitHub Section --- */}
                 <section id="github" className={`section border-t border-[var(--sand-deep)]`}>
-                  <div className="max-w-[640px]">
-                    <GithubSection />
-                  </div>
+                  <GithubSection />
                 </section>
               </>
             )}
             {shows('services') && (
               <>
                 {/* --- Services Section --- */}
-                <section id="services" className="section sv-section border-t border-[var(--sand-deep)]">
+                <section id="services" className="section border-t border-[var(--sand-deep)]">
                   <SectionHeading className="section-head" theme={theme}>Services</SectionHeading>
                   <ServicesDiagram services={SERVICE_FLOW} duotones={SERVICE_DUOTONES} />
 
                   <div className="sv-cta">
                     <p className="sv-cta-text font-cal">have a project in mind?</p>
-                    {/* Same anatomy as the hero links: 3D object, mono label, nudging arrow. */}
+                    {/* Same text link as the hero. */}
                     <button
                       type="button"
-                      className="sv-cta-link"
+                      className="text-link"
                       data-sound="primary" onClick={() => setShowBookCall(true)}
                     >
-                      <span className="sv-cta-obj" aria-hidden="true">
-                        <NavIcon3D name="calendar" size={22} />
-                      </span>
-                      book a call <span className="sv-cta-arrow" aria-hidden="true">↗</span>
+                      <span className="text-link-label">book a call</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
                     </button>
                   </div>
                 </section>
@@ -3044,7 +2813,7 @@ export default function App() {
 
                   <div className="ct-layout">
                   <figure className="ct-art">
-                    {/* Same photocopy grain as the hero, tuned for line art: solid ink
+                    {/* Photocopy grain, tuned for line art: solid ink
                         below 70 keeps the outlines crisp, 70–200 turns the grey shading
                         to toner, paper is clear so the section texture shows through,
                         and the bottom 30% dissolves into specks. Ink follows the
@@ -3081,43 +2850,31 @@ export default function App() {
                       </a>
                     </div>
 
-                    {/* Actions row: text links with icons on left & arrow on right */}
+                    {/* Actions row: the shared text links. */}
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-3.5 pt-3">
                       <button
                         data-sound="primary" onClick={() => setShowBookCall(true)}
-                        className={`transition-colors inline-flex items-center gap-2 t-mono font-mono lowercase cursor-pointer group text-[var(--ink-body)] hover:text-[var(--accent-ink)]`}
+                        className="text-link"
                       >
-                        <NavIcon3D name="calendar" size={18} />
-                        <span>BOOK A CALL</span>
-                        <ArrowUpRight weight="light" size={14} className={
-                          'text-[var(--ink-muted)] group-hover:text-[var(--accent-ink)]'
-                        } />
+                        <span className="text-link-label">book a call</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
                       </button>
 
                       <a
                         href="https://github.com/kellasandyyyy1"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`transition-colors inline-flex items-center gap-2 t-mono font-mono lowercase group text-[var(--ink-body)] hover:text-[var(--accent-ink)]`}
+                        className="text-link"
                       >
-                        <NavIcon3D name="github" size={18} />
-                        <span>github</span>
-                        <ArrowUpRight weight="light" size={14} className={
-                          'text-[var(--ink-muted)] group-hover:text-[var(--accent-ink)]'
-                        } />
+                        <span className="text-link-label">github</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
                       </a>
 
                       <a
                         href="https://www.linkedin.com/in/andrei-wayne-kellas-03a6153a4"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`transition-colors inline-flex items-center gap-2 t-mono font-mono lowercase group text-[var(--ink-body)] hover:text-[var(--accent-ink)]`}
+                        className="text-link"
                       >
-                        <NavIcon3D name="linkedin" size={18} />
-                        <span>LINKEDIN</span>
-                        <ArrowUpRight weight="light" size={14} className={
-                          'text-[var(--ink-muted)] group-hover:text-[var(--accent-ink)]'
-                        } />
+                        <span className="text-link-label">linkedin</span> <span className="text-link-arrow" aria-hidden="true">↗</span>
                       </a>
                     </div>
                   </div>

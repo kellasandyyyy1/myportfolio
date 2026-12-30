@@ -107,7 +107,7 @@ const BUILD_STEPS = [
   },
   {
     title: 'Hand-made textures, drawn in code',
-    body: 'No stock illustrations. The hero portrait is a live photocopy effect on a canvas, project thumbnails are Atkinson-dithered into each project’s duotone, GitHub activity is an inked punch card, and the services diagram uses an SVG “goo” filter so the chips melt together.',
+    body: 'No stock illustrations. The contact illustration is a live photocopy effect on a canvas, project thumbnails are Atkinson-dithered into each project’s duotone, GitHub activity is a calendar in the page’s own ink, and the services diagram uses an SVG “goo” filter so the chips melt together.',
   },
   {
     title: 'Sound without audio files',
@@ -190,7 +190,7 @@ function buildTokensMarkdown() {
     '',
     'A sunlit courtyard by day, the same courtyard at dusk. Warm cream paper, moss-green ink, sage',
     'accents and a soft lime highlight. Editorial and calm, with hand-made textures (photocopy,',
-    'dither, ink stamps) rather than glossy gradients.',
+    'dither) rather than glossy gradients.',
     '',
     '## Colour — base palette',
     '',
