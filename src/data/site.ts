@@ -1,9 +1,7 @@
 /**
- * The site's words and facts, as plain data. Pages render from here, and the
- * chatbot's knowledge is generated from here (scripts/build-knowledge.ts), so
- * the two can never disagree. Keep this file free of React and browser APIs:
- * the server imports it too. Icons and colours stay in the components, keyed
- * by the ids and titles below.
+ * The site's words and facts, as plain data. Pages render from here. Keep this
+ * file free of React and browser APIs. Icons and colours stay in the
+ * components, keyed by the ids and titles below.
  */
 
 export const PROFILE = {
@@ -231,6 +229,6 @@ export const BOOKING = {
   callMinutes: 30,
   daysAhead: 14,
   topics: ['New website', 'Web app', 'Redesign', 'Something else'],
-  /** In-page link that opens the sheet (handled in App.tsx and the chat). */
+  /** In-page link that opens the sheet (handled in App.tsx). */
   href: '#book-a-call',
 };

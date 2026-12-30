@@ -104,7 +104,13 @@ export function WorksFolder() {
                   aria-label={p.title}
                 >
                   <span className="wf-card-img">
-                    <img src={p.cover} alt="" loading="lazy" draggable={false} />
+                    <img
+                      src={p.cover}
+                      alt=""
+                      loading="lazy"
+                      draggable={false}
+                      style={p.focusX === undefined ? undefined : { objectPosition: `${p.focusX}% 0` }}
+                    />
                   </span>
                   <span className="wf-card-title">{p.title}</span>
                 </Link>
@@ -122,7 +128,7 @@ export function WorksFolder() {
           animate={reduceMotion ? undefined : { rotateX: open ? -16 : 0, y: open ? 4 : 0 }}
           transition={open ? OPEN : CLOSE}
         >
-          <Link to="/work" className="wf-front-link" aria-label={`My works, ${WORKS.length} projects`}>
+          <Link to="/work" className="wf-front-link" aria-label="My works">
             <span className="wf-head">
               <span className="wf-title">my works ✦</span>
               <span className="wf-open" aria-hidden="true">
@@ -130,7 +136,6 @@ export function WorksFolder() {
               </span>
             </span>
             <span className="wf-sub">Projects &amp; experiments</span>
-            <span className="wf-count">{WORKS.length} projects</span>
           </Link>
         </motion.div>
       </div>

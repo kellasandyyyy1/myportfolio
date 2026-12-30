@@ -13,6 +13,8 @@ export interface WorkProject {
   tags: string[];
   /** Thumbnail on the cards; hero image on the detail page. */
   cover: string;
+  /** Horizontal framing (object-position, %) in narrow crops; default centred. */
+  focusX?: number;
   /** Deployed site. */
   liveUrl?: string;
   /** Code link. */
@@ -47,36 +49,70 @@ export const DEFAULT_DUOTONE: Duotone = { ink: '#1C1B18', paper: '#ECE8DF' };
 // site already had. repoUrl, role and year never existed: add them when ready.
 export const WORKS: WorkProject[] = [
   {
+    slug: 'okayd',
+    duotone: { ink: '#0F4A38', paper: '#F3D58A' }, // bottle green / marigold
+    // Very light UI screenshot: levels fitted to its bright range.
+    ditherBlack: 150,
+    ditherWhite: 250,
+    title: 'okayd',
+    // Stack read from the live site's own bundle.
+    tags: ['React', 'Tailwind CSS', 'Supabase', 'Vite'],
+    cover: '/img/ok1.png',
+    liveUrl: 'https://okayd.kelas.site',
+    // TODO: repoUrl, role, year
+    summary: 'One private link where clients review, approve and pay for creative work. The final file stays locked until the money arrives.',
+    // Client review, the brief-to-paid steps, payment confirmation.
+    gallery: ['/img/ok2.png', '/img/ok3.png', '/img/ok4.png'],
+  },
+  {
+    slug: 'peekt',
+    duotone: { ink: '#26330A', paper: '#D2EE7A' }, // dark olive / lime
+    // Bright artwork on a black UI: printed as is, not inverted.
+    ditherBlack: 4,
+    ditherWhite: 200,
+    title: 'Peekt',
+    // Stack read from the live site's own bundle.
+    tags: ['React', 'TypeScript', 'Tailwind CSS', 'PWA'],
+    cover: '/img/pk1.png',
+    focusX: 36, // the phone sits left of centre
+    liveUrl: 'https://peekt.vercel.app',
+    // TODO: repoUrl, role, year
+    summary: 'Drop in a video or design and see what TikTok, Reels and Shorts will cover before you post. Your file stays on your device.',
+    // Empty state, Reels zones, Shorts zones.
+    gallery: ['/img/pk2.png', '/img/pk3.png', '/img/pk4.png'],
+  },
+  {
     slug: 'iszacycle',
     duotone: { ink: '#8A1E45', paper: '#F6CFD8' }, // raspberry / pale pink
-    // Very light UI screenshot (almost all near-white): levels fitted to its
-    // bright range so the dashboard's structure prints instead of a blank card.
+    // Levels fitted to the cover screenshot's range.
     ditherBlack: 170,
     ditherWhite: 252,
     title: 'Iszacycle',
     // Stack read from the live site (Next.js build, Tailwind classes).
     tags: ['Next.js', 'Tailwind CSS'],
     cover: '/img/iz1.png',
+    focusX: 34,
     liveUrl: 'https://iszacycle.kelas.site',
     // TODO: repoUrl, role, year
     summary: 'web app tracker for regulation and moods designed for women',
-    // Screenshots from the live app: welcome, calendar, training plan.
+    // Landing page, calendar, training plan.
     gallery: ['/img/iz2.png', '/img/iz3.png', '/img/iz4.png'],
   },
   {
     slug: 'yappr',
     duotone: { ink: '#7A1F14', paper: '#8FC1DD' }, // oxblood / powder blue
-    // Dark UI screenshot: levels fitted to its range, inverted to print as ink on paper.
-    ditherBlack: 4,
-    ditherWhite: 64,
-    invert: true,
+    // Levels fitted to the cover screenshot's range.
+    ditherBlack: 20,
+    ditherWhite: 235,
     title: 'Yappr',
     tags: ['React', 'Tailwind', 'node.js', 'Express, Supabase, Vite'],
     cover: '/img/p3.PNG',
+    focusX: 21,
     liveUrl: 'https://yapprr.kelas.site',
     // TODO: repoUrl, role, year
     summary: 'A small project called yappr a social website that lets you interact with other existing user and share moments and music with them.',
-    gallery: ['/img/p1.PNG', '/img/p2.PNG', '/img/p4.PNG'],
+    // Sign up. The feed sits behind a login.
+    gallery: ['/img/p1.PNG'],
   },
   {
     slug: 'burger-restaurant-website',
@@ -92,32 +128,34 @@ export const WORKS: WorkProject[] = [
   {
     slug: 'fitness-ecommerce-website',
     duotone: { ink: '#13283F', paper: '#C5DCA6' }, // navy / sage
-    // Dark UI screenshot: levels fitted to its range, inverted to print as ink on paper.
+    // Levels fitted to the cover screenshot's range.
     ditherBlack: 4,
-    ditherWhite: 110,
+    ditherWhite: 150,
     invert: true,
     title: 'fitness Ecommerce website',
     tags: ['React', 'TypeScript', 'tailwind', 'Express'],
-    cover: '/img/q3.PNG',
+    cover: '/img/q2.PNG',
+    focusX: 30,
     liveUrl: 'https://qumpofficial.com',
     // TODO: repoUrl, role, year
     summary: 'ecommerce website focused on selling active wear',
-    gallery: ['/img/q1.PNG', '/img/q2.PNG', '/img/q5.PNG'],
+    // Home, shop, about.
+    gallery: ['/img/q1.PNG', '/img/q3.PNG', '/img/q5.PNG'],
   },
   {
     slug: 'mind-compass',
     duotone: { ink: '#3B1F3A', paper: '#C9B8E3' }, // plum / lavender
-    // Dark UI screenshot: levels fitted to its range, inverted to print as ink on paper.
-    ditherBlack: 0,
-    ditherWhite: 80,
-    invert: true,
+    // Levels fitted to the cover screenshot's range.
+    ditherBlack: 120,
+    ditherWhite: 248,
     title: 'Mind compass',
     tags: ['React', 'TypeScript', 'tailwind', 'AI integration'],
-    cover: '/img/m3.PNG',
+    cover: '/img/m2.PNG',
     liveUrl: 'https://mindcompass.kelas.site',
     // TODO: repoUrl, role, year
     summary: 'simple search engine for psychology students that helps you understand human behavior.',
-    gallery: ['/img/m1.PNG', '/img/m2.PNG', '/img/m4.PNG'],
+    // Behavior finder, practice quiz, myth debunker.
+    gallery: ['/img/m1.PNG', '/img/m4.PNG', '/img/m3.PNG'],
   },
   {
     slug: 'media-kit-website',
@@ -125,51 +163,59 @@ export const WORKS: WorkProject[] = [
     title: 'Media Kit Website',
     tags: ['React', 'TypeScript', 'Tailwind CSS', 'Framer'],
     cover: '/img/jnb.PNG',
+    focusX: 11,
     liveUrl: 'https://iszcreative.work',
     // TODO: repoUrl, role, year
     summary: 'A premium, responsive media kit website designed to showcase brand metrics, creator statistics, and press assets with clean modern aesthetics.',
-    gallery: ['/img/jbn.PNG'],
+    // Creative presentation, rate card.
+    gallery: ['/img/jbn.PNG', '/img/jb3.png'],
   },
   {
     slug: 'climex-dashboard',
     duotone: { ink: '#0E3B3F', paper: '#A9D9D4' }, // deep teal / pale aqua
+    // Levels fitted to the cover screenshot's range.
+    ditherBlack: 90,
+    ditherWhite: 240,
     title: 'Climex dashboard',
     tags: ['Typescript', 'NextJS', 'Tailwind CSS', 'WebSocket'],
     cover: '/img/cl1.PNG',
+    focusX: 75,
     liveUrl: 'https://climex.kelas.site',
     // TODO: repoUrl, role, year
     summary: 'Crypto, weather, currency, and air quality updated in real time, in one view.',
-    gallery: ['/img/cl2.PNG'],
+    // Dashboard, weather, crypto.
+    gallery: ['/img/cl2.PNG', '/img/cl3.png', '/img/cl4.png'],
   },
   {
     slug: 'designarchive',
     duotone: { ink: '#1C1B18', paper: '#ECE8DF' }, // charcoal / cream
-    // Dark UI screenshot: levels fitted to its range, inverted to print as ink on paper.
-    ditherBlack: 10,
-    ditherWhite: 140,
-    invert: true,
+    // Levels fitted to the cover screenshot's range.
+    ditherBlack: 20,
+    ditherWhite: 235,
     title: 'Designarchive',
     tags: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
-    cover: '/img/arc1.png',
+    cover: '/img/arc2.png',
     liveUrl: 'https://designarchi.online',
     // TODO: repoUrl, role, year
     summary: 'A design reference web app for exploring graphic design movements, color palettes, typography systems, and layout styles built for designers who want a curated, searchable archive instead of scattered inspiration boards.',
-    gallery: ['/img/arc2.png', '/img/arc3.png'],
+    // Home feed, style page, explorer.
+    gallery: ['/img/arc1.png', '/img/arc3.png', '/img/arc4.png'],
   },
   {
     slug: 'dual-finance',
     duotone: { ink: '#1E2A6B', paper: '#F2E3A0' }, // indigo / butter
-    // Dark UI screenshot: levels fitted to its range, inverted to print as ink on paper.
-    ditherBlack: 10,
-    ditherWhite: 70,
-    invert: true,
+    // Levels fitted to the cover screenshot's range.
+    ditherBlack: 150,
+    ditherWhite: 252,
     title: 'dual finance',
     tags: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
     cover: '/img/b1.png',
+    focusX: 87, // the phone mockup
     liveUrl: 'https://dualfinance.site',
     // TODO: repoUrl, role, year
     summary: 'Business and personal finance, in one place.',
-    gallery: ['/img/b2.png'],
+    // Invoices, budgets, landing page.
+    gallery: ['/img/b2.png', '/img/b3.png', '/img/b4.png'],
   },
 ];
 

@@ -40,6 +40,8 @@ const sCurve = (x: number, gamma: number) =>
 interface DitherOptions {
   cols: number;
   rows: number;
+  /** Horizontal crop focus, 0-100 like object-position. */
+  focusX: number;
   black: number;
   white: number;
   ink: string;
@@ -59,7 +61,7 @@ function atkinson(img: HTMLImageElement, o: DitherOptions): string {
   const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
   const sw = w / scale;
   const sh = h / scale;
-  const sx = (img.naturalWidth - sw) / 2;
+  const sx = (img.naturalWidth - sw) * (o.focusX / 100);
   const sy = (img.naturalHeight - sh) * 0.2;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -161,6 +163,7 @@ export function DitherThumb({ project, step = 0, className }: DitherThumbProps) 
   const { ink, paper } = project.duotone ?? DEFAULT_DUOTONE;
   const [inkColor, paperColor] = project.invert ? [paper, ink] : [ink, paper];
   const basePixel = project.ditherPixel ?? 3;
+  const focusX = project.focusX ?? 50;
   const black = project.ditherBlack ?? 40;
   const white = project.ditherWhite ?? 215;
 
@@ -191,7 +194,7 @@ export function DitherThumb({ project, step = 0, className }: DitherThumbProps) 
     const pixels = [basePixel, Math.min(basePixel, 2), 1];
     pixels.forEach((pixel, i) => {
       const { cols, rows } = gridFor(boxW, boxH, pixel, i === 0 ? BASE_CAP : FINE_CAP);
-      dither(project.cover, { cols, rows, black, white, ink: inkColor, paper: paperColor })
+      dither(project.cover, { cols, rows, focusX, black, white, ink: inkColor, paper: paperColor })
         .then((url) => {
           if (live) setUrls((prev) => prev.map((u, j) => (j === i ? url : u)));
         })
@@ -200,7 +203,7 @@ export function DitherThumb({ project, step = 0, className }: DitherThumbProps) 
     return () => {
       live = false;
     };
-  }, [near, project.cover, basePixel, black, white, inkColor, paperColor]);
+  }, [near, project.cover, basePixel, focusX, black, white, inkColor, paperColor]);
 
   return (
     <span
@@ -230,6 +233,7 @@ export function DitherThumb({ project, step = 0, className }: DitherThumbProps) 
           className="dt-layer dt-original"
           data-layer={3}
           src={project.cover}
+          style={{ objectPosition: `${focusX}% 20%` }}
           alt=""
           aria-hidden="true"
           loading="lazy"
